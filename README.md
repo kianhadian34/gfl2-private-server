@@ -92,3 +92,10 @@ The shipped installer is produced by `scripts\build-release.ps1 -Version <x.y.z>
 | work on combat | [`docs/handoff-combat-and-deployment.md`](docs/handoff-combat-and-deployment.md) |
 | work on the refitting room | [`docs/refitting-room.md`](docs/refitting-room.md) |
 | see how a claim was proven | [`docs/audit/README.md`](docs/audit/README.md) |
+
+## Disclaimer
+
+ElmoSimulator is an unofficial, fan-made project. It is **not affiliated with, endorsed by, or associated with**
+Sunborn Network Technology (散爆网络), HaoPlay, or any of their affiliates. Girls' Frontline 2: Exilium, its name,
+marks, artwork and other content are the property of their respective owners. No game client binaries are
+distributed here — only an independent server implementation, for preservation and research.
