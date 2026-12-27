@@ -13,6 +13,9 @@ refitting room, gacha, combat — no connection to the official servers.
 **Download:** [latest release](https://github.com/kianhadian34/gfl2-private-server/releases/latest) — one zip,
 one `ElmoSimulator.exe`, no dependencies to install.
 
+**Community:** [Join the Discord server](https://discord.gg/vRDnjZyAR) — questions, bug reports and release news.
+You can also reach me directly on Discord as **immortal34**.
+
 > **Status:** login, lobby, refitting room, gacha, combat and the installer are all live on table set `1229935`.
 > What works, what is open and how to restart it: [`docs/README.md`](docs/README.md).
 
@@ -92,6 +95,12 @@ The shipped installer is produced by `scripts\build-release.ps1 -Version <x.y.z>
 | work on combat | [`docs/handoff-combat-and-deployment.md`](docs/handoff-combat-and-deployment.md) |
 | work on the refitting room | [`docs/refitting-room.md`](docs/refitting-room.md) |
 | see how a claim was proven | [`docs/audit/README.md`](docs/audit/README.md) |
+
+## Community
+
+- **Discord server:** https://discord.gg/vRDnjZyAR
+- **Discord user:** `immortal34`
+
 
 ## Disclaimer
 
