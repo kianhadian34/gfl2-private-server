@@ -1,13 +1,14 @@
-# Release handoff — ElmoSimulator 0.1.25 (2026-12-28)
+# Release handoff — ElmoSimulator 0.1.26 (2026-12-29)
 
 Everything a fresh session needs to ship, rebuild, install or debug the packaged release. The reasoning behind each
-decision is in the audit, **Phases 522–563** of [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md).
+decision is in the audit, **Phases 522–564** of [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md).
 
 ## Release history
 
 | Version | Phase | Change |
 |---|---|---|
-| 0.1.25 | P563 | Neural Archives cap at V6 (180): copies past it pay Redundant Pieces (90 Elite / 18 Standard, `tran_items { 47: n }`) |
+| 0.1.26 | P564 | `SC_AddIndex` type 10 (doll) + type 13 (costume) for every newly pulled doll — the collection index was login-only |
+| 0.1.25 | P563 | Neural Archives cap at V6 (180): copies past it pay Redundant Pieces (90 Elite / 18 Standard, `tran_items { 47: n }`) — cap verified working on 0.1.25; did not cure the Not-Obtained state (P564) |
 | 0.1.24 | P561 | reply re-sends `SC_NewGun` for converted dolls (did not cure the refitting-room state — see P563) |
 | 0.1.23 | P560 | panel re-reads `setup-state.json` while open; Start server shows "Server starting…" |
 | 0.1.22 | P559 | panel layout rebuilt (fact card, inline Extend banners, equal buttons) |
@@ -30,9 +31,9 @@ decision is in the audit, **Phases 522–563** of [`audit/06-phases-241-332.md`]
 
 | | |
 |---|---|
-| install | **verified end to end at 0.1.5 from an empty machine** (Phase 536), **0.1.6 installed and played by the operator** (Phase 539); **0.1.21→0.1.24 clean-installed over the HaoPlay 3.0.5388 client after the Phase 557 cleanup**; 0.1.25 built (not yet installed) |
-| artifact | `dist\ElmoSimulator-0.1.25\` (539 MB) and `dist\ElmoSimulator-0.1.25.zip` (**387,066,143 B**, 382 entries, `testzip` clean, `ElmoSimulator-0.1.25/` prefix) |
-| exe | `ElmoSimulator.exe`, 162,479,735 B single self-contained WPF file, `sha256 dcc109562efb5759…`; `Server\ElmoSimulator.GameServer.dll` carries P563 (archives capped at V6, 180; copies past it pay Redundant Pieces); the self-signed certificate prompt + Defender exclusion are the only user prompts |
+| install | **verified end to end at 0.1.5 from an empty machine** (Phase 536), **0.1.6 installed and played by the operator** (Phase 539); **0.1.21→0.1.24 clean-installed over the HaoPlay 3.0.5388 client after the Phase 557 cleanup**; 0.1.25 clean-installed and played (P563 cap fired on Cecilia 1082); 0.1.26 built (not yet installed) |
+| artifact | `dist\ElmoSimulator-0.1.26\` (539 MB) and `dist\ElmoSimulator-0.1.26.zip` (**387,066,241 B**, 382 entries, `testzip` clean, `ElmoSimulator-0.1.26/` prefix) |
+| exe | `ElmoSimulator.exe`, 162,479,735 B single self-contained WPF file, `sha256 eafa5c379e24d43f…`; `Server\ElmoSimulator.GameServer.dll` carries P563 (archives capped at V6, 180) and P564 (`SC_AddIndex` type 10/13 for newly pulled dolls); the self-signed certificate prompt + Defender exclusion are the only user prompts |
 | patcher payload | `goon.dll` (`sha256 8f6825f8…`) + `launcher.exe` (`sha256 82b307e0…`, unchanged since 0.1.4) |
 | dependency payload | `payload\PostgreSQL\postgresql-16.15-server-only.zip` (42 MB, pruned), `payload\Tables\tables-1229935.zip` (218 MB), `payload\sql\starter-account.sql` (+ `seed-stage-records.sql`) |
 | shipped config | `Server\appsettings.json` connection string and both thumbprints **blank** — that blank *is* the "not installed" signal. Verified by reading it back **from inside the zip** |
@@ -42,8 +43,8 @@ decision is in the audit, **Phases 522–563** of [`audit/06-phases-241-332.md`]
 ## 2. Build and run
 
 ```
-scripts\build-release.ps1 -Version 0.1.25 -Tables 1229935   # or a new version; never build over a running install
-dist\ElmoSimulator-0.1.25\ElmoSimulator.exe   # wizard when not installed, panel afterwards, --setup forces the wizard
+scripts\build-release.ps1 -Version 0.1.26 -Tables 1229935   # or a new version; never build over a running install
+dist\ElmoSimulator-0.1.26\ElmoSimulator.exe   # wizard when not installed, panel afterwards, --setup forces the wizard
 Server\run-server.cmd                          # from the panel's Start server; log at Server\logs\server.log
 ```
 
@@ -52,8 +53,8 @@ base directory included so the layout matches 0.1.4:
 
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory("dist\ElmoSimulator-0.1.25",
-    "dist\ElmoSimulator-0.1.25.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
+[System.IO.Compression.ZipFile]::CreateFromDirectory("dist\ElmoSimulator-0.1.26",
+    "dist\ElmoSimulator-0.1.26.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
 ```
 
 The build script publishes the server and the app, prunes the PostgreSQL archive, zips the tables, overlays the gacha
@@ -85,7 +86,8 @@ rows from `artifacts\GachaData.1229935-cecilia.bytes`, blanks install-owned conf
 | HaoPlay 3.0.5388 (launcher) | recognised (`0x05525000` → `haoplay-3.0.5388`), pins from `config.ini` (bucket `30356`, region `intl` from `SelectedServerName`), installed and played by the operator (0.1.21–0.1.24) |
 | Steam 3.0.5388 login | builds and installs; never played end to end. No `steam://` launch handling — the panel launches our `launcher.exe`; the launcher's watch mode covers a Steam relaunch |
 | `NEP2.dll` (NetEase Protect) | present in the HaoPlay client (`GF2_Exilium.exe` references it) — injection past it worked in the operator's session; untested on a cold NEP2 state |
-| 8th+ duplicate copy | retail converts it to Redundant Pieces (`tran_items {47:18}`); this server keeps granting 30 archives — unmodelled |
+| client exceptions on repeated map pushes | our pull reply re-sends `SC_Items` / `SC_CountSection` / `SC_GunWeapons` / `SC_GetGachaCumulativeInfo`; the client's log shows `Key already exists in map` ×136 and duplicate weapon-id adds (2069, 2138) — the push batch is not retail's shape; uninvestigated |
+| duplicate copy past the archive cap | P563 pays 90/18 Redundant Pieces once `grade*30 + held >= 180`; whether retail also follows the 8th-copy rule separately is not pinned |
 | uninstaller can hang | seen once (first `--uninstall --yes` blocked >300 s after removing PostgreSQL and the My-store cert; a second run completed in 5 s) — cause not pinned |
 
 ## 5. Traps that already cost time — do not re-learn them

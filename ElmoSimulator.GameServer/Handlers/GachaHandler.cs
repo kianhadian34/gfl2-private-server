@@ -782,6 +782,17 @@ namespace ElmoSimulator.GameServer.Handlers
                 // Unlock button until a relog, which is exactly what a test pull of Qiongjiu 1027 did (P504).
                 .. grantedDolls.Where(g => !SuppressNewGun.Contains(g.GunId))
                               .Select(g => (IMessage)new SC_NewGun { Gun = g.ToProtoGunCharacter(tableService) }),
+                // P564: a doll obtained after login is a stranger to the client's collection index — SC_Index
+                // type 10 ("collected", built only at login) still says false for her — so the refitting room
+                // lists her under "Doll(s) Not Obtained" (with an Unlock button once a duplicate has put her
+                // archives in the bag). Retail closes that gap itself: right after SC_NewGun for a new doll it
+                // sends `SC_AddIndex { type 10, id }` and `SC_AddIndex { type 13, id = costume }`
+                // (retail6.pcap, seq 170: NewGun 1024 → AddIndex 10/1024 → AddIndex 13/1102400).
+                .. grantedDolls.SelectMany(g => (IMessage[])
+                    [
+                        new SC_AddIndex { Type = 10, Id = g.GunId },
+                        new SC_AddIndex { Type = 13, Id = g.CostumeId },
+                    ]),
                 // P561: re-assert ownership for every doll converted in this draw. Without this the conversion
                 // drop is the last thing the client reads for her id and she stays "Not Obtained" until a
                 // relog, even though the database (and the roster above) has her. A doll granted in the same
