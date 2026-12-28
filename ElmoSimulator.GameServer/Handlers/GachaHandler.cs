@@ -506,6 +506,15 @@ namespace ElmoSimulator.GameServer.Handlers
             // second write violated IX_Items_AccountUid_ItemId and aborted the whole save.
             Dictionary<uint, int> pendingWeapons = new();
 
+            // P563: Neural Archives stop at V6. Six fortification levels cost 30 archives each (180 in
+            // total), so a doll who already holds enough archives to reach V6 — or is at V6 — converts
+            // further copies into Redundant Pieces instead (retail: 90 for an Elite, 18 for a Standard; the
+            // drop keeps the archive's `ext_items` and carries the pieces in `tran_items { 47: n }`, the
+            // same shape the Mica capture shows for a fully enhanced doll, P139). Unbounded archives
+            // (300 on Welrod 1063, 480 on Cecilia 1082) are what the client's refitting room broke on.
+            Dictionary<uint, uint> grades = inventoryService.GetPlayerInventory<GunEntity>(uid)
+                .GroupBy(g => g.GunId).ToDictionary(g => g.Key, g => g.First().Grade);
+
             // Weapon drops become weapon *instances*, exactly as retail does it: the drop's `relate` names
             // the new instance and SC_NewGunWeapon announces it. Granting item rows instead left the store
             // room untouched no matter how many weapons dropped -- 500 pulls and still 19 weapons.
@@ -545,6 +554,20 @@ namespace ElmoSimulator.GameServer.Handlers
                     uint archiveId = ArchiveItemId(itemId, allDolls);
                     convertedDolls.Add(itemId);
 
+                    // P563 — the V6 cap. `grade * 30` archives are already spent on Fortification and
+                    // `heldNow` counts what the player holds (database + what this pull has granted so
+                    // far). At 180 the doll is fully enhanced (or has enough to become so) and the copy
+                    // pays Redundant Pieces — 90 for an Elite (tier 0), 18 for a Standard (tier 1) —
+                    // instead of another 30 archives.
+                    int heldBefore = db.Items
+                        .Where(it => EF.Property<uint>(it, "AccountUid") == uid && it.ItemId == archiveId)
+                        .Select(it => it.Count)
+                        .FirstOrDefault();
+                    int heldNow = heldBefore + pendingWeapons.GetValueOrDefault(archiveId);
+                    uint grade = grades.GetValueOrDefault(itemId);
+                    bool saturated = (long)grade * ArchivesPerDuplicate + heldNow >= (long)MaxGrade * ArchivesPerDuplicate;
+                    uint pieces = tier == 0 ? 90u : 18u;
+
                     // Same doll twice in ONE pull. The acquisition entry for her was already added earlier in
                     // this loop; appending a doll-keyed conversion AFTER it leaves the client holding the
                     // conversion as her final state, and she stays in "Doll(s) Not Obtained" at 30/30 with an
@@ -565,6 +588,10 @@ namespace ElmoSimulator.GameServer.Handlers
                         ExtItems = { { archiveId, ArchivesPerDuplicate } },
                     };
 
+                    // Fully enhanced: the drop keeps the archive conversion shape, and the pieces ride in
+                    // `tran_items { 47: 18|90 }` — exactly what the capture showed for a maxed doll.
+                    if (saturated) conversion.TranItems[RedundantPiecesItemId] = pieces;
+
                     int acquisition = -1;
                     if (grantedThisPull)
                     {
@@ -584,12 +611,22 @@ namespace ElmoSimulator.GameServer.Handlers
                         resp.Drops.Add(conversion);
                     }
 
-                    pendingWeapons[archiveId] = pendingWeapons.TryGetValue(archiveId, out int a)
-                        ? a + (int)ArchivesPerDuplicate
-                        : (int)ArchivesPerDuplicate;
+                    if (saturated)
+                    {
+                        pendingWeapons[RedundantPiecesItemId] =
+                            pendingWeapons.GetValueOrDefault(RedundantPiecesItemId) + (int)pieces;
+                        Log.Information("Gacha: duplicate doll {Doll} is fully enhanced (grade {Grade}, {Held} archives) -> {Pieces}x Redundant Pieces",
+                            itemId, grade, heldNow, pieces);
+                    }
+                    else
+                    {
+                        pendingWeapons[archiveId] = pendingWeapons.TryGetValue(archiveId, out int a)
+                            ? a + (int)ArchivesPerDuplicate
+                            : (int)ArchivesPerDuplicate;
+                        Log.Information("Gacha: duplicate doll {Doll} shown with conversion -> {Count}x archive {Archive} (grade {Grade}, {Held} held)",
+                            itemId, ArchivesPerDuplicate, archiveId, grade, heldNow);
+                    }
                     if (tier == 0) progress.Step = 0; else progress.Step++;
-                    Log.Information("Gacha: duplicate doll {Doll} shown with conversion -> {Count}x archive {Archive}",
-                        itemId, ArchivesPerDuplicate, archiveId);
                     continue;
                 }
 

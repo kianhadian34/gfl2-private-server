@@ -117,8 +117,8 @@ Result: **90 live banners = 45 character (45 distinct dolls) + 45 weapon**, 104 
 
 ## 7. The pull reply — what must be sent, and in what order
 
-Six separate defects in this path all produced the same two symptoms (a blank doll rail and a doll stuck in
-*Doll(s) Not Obtained*), so the contract is written down here rather than rediscovered (P503/P504/P561).
+Seven separate defects in this path all produced the same two symptoms (a blank doll rail and a doll stuck in
+*Doll(s) Not Obtained*), so the contract is written down here rather than rediscovered (P503/P504/P561/P563).
 
 | Rule | Why it is not optional |
 |---|---|
@@ -127,7 +127,8 @@ Six separate defects in this path all produced the same two symptoms (a blank do
 | **Never a hardcoded doll id.** | The bundle used to carry a replayed `SC_NewGun` for `1082` (Cecilia, unreleased) on every pull. It registered a doll with no content, which blanked the room's grid and greyed `Combat Start`, and it is why a drawn doll was never announced. |
 | **Send the acquisition object after the draw has filled it.** | It is constructed with a canned drop list. Sending it before the loop hands the client the fixture — the result screen showed Cecilia while the roster granted Koleda. |
 | **Same-pull duplicate: the conversion entry goes *before* the acquisition.** | Otherwise the conversion is the last thing the client reads for that id and the doll lands at 30/30 with an Unlock button (Krolik `1001`, Welrod `1063`). |
-| **A duplicate conversion needs an `SC_NewGun` for the converted doll after the drops.** | The conversion drop (doll id, no `item_num`) un-owns her client-side; only `SC_NewGun` re-registers ownership (P561). Without it a pull that converts her leaves her in *Doll(s) Not Obtained* with her archives and an Unlock button until a relog. |
+| **Neural Archives stop at V6.** | A doll may absorb at most 180 archives (six fortification levels of 30: `grade * 30` spent + held). Once the copy would reach or pass 180, the drop keeps `ext_items { archive: 30 }` and adds `tran_items { 47: n }` — 90 Redundant Pieces for an Elite (tier 0), 18 for a Standard (tier 1) — and the pieces are granted instead of archives. Unbounded archives (Welrod 300, Cecilia 480) put the refitting room back into the locked/Unlock state (P563). |
+| **A duplicate conversion needs an `SC_NewGun` for the converted doll after the drops — and the archives must stay under the V6 ceiling.** | The conversion drop (doll id, no `item_num`) un-owns her client-side; `SC_NewGun` re-registers ownership (P561), but it did not stop the state from recurring once a doll's archives passed 180 (P563, the row above). |
 
 **The costume rule belongs to the grant, not the reply.** A newly created doll must keep `GunData.f38`; substituting a
 `CostumeData` row can produce a costume the client cannot resolve a portrait for, which blanks the whole rail. See
