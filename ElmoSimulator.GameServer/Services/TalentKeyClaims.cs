@@ -471,6 +471,11 @@ namespace ElmoSimulator.GameServer.Services
             List<uint> expansionSkills = [];
             if (PeakKey(tables, gun) is uint expansionKey && skills.TryGetValue(expansionKey, out uint expansionSkill))
             {
+                // Tier 2 (SpTalentLevel ≥ 1) replaces the key's base battle skill (…908) with the Sp row's
+                // upgraded one (…909): SpTalentKeyBattleSkillData[921037, level 1] = 10370909. The base text
+                // and the tier-2 text are two alternatives of the same key, not two effects to stack.
+                if (SpTalentBattleSkill(tables, expansionKey, gun.SpTalentLevel) is uint tierSkill) expansionSkill = tierSkill;
+
                 for (int repeat = 0; repeat < ExpansionKeySkillRepeats; repeat++) expansionSkills.Add(expansionSkill);
             }
 
@@ -496,6 +501,37 @@ namespace ElmoSimulator.GameServer.Services
             foreach (uint skill in all) bytes.AddRange(Varint(skill));
 
             return [.. bytes];
+        }
+
+        /// <summary>
+        /// The Sp-tier ("Tier 2") battle skill of an expansion key at the doll's SpTalent level, or <c>null</c>
+        /// when the key has no tier row at or below that level.
+        /// </summary>
+        /// <remarks>
+        /// <c>SpTalentKeyBattleSkillData</c> holds one row per key and tier level — seven in this build
+        /// (921025 … 921058, level 1 → 10250909 … 10580909) — and the tier replaces the base skill the key
+        /// resolves through <c>TalentKeyBattleSkillData</c> (921037 → 10370908). The two are alternatives: the
+        /// tier-1 text ("After using Blade Whirlwind … follow up with 1 extra instance …") and the tier-2 text
+        /// ("Before every instance of Blade Whirlwind … inflicts Mark of Prey …") describe different effects of
+        /// the same key. Table text only — no captured record has a doll with the tier unlocked (P583).
+        /// </remarks>
+        public static uint? SpTalentBattleSkill(ITableService tables, uint keyId, uint level)
+        {
+            if (level == 0) return null;
+
+            uint best = 0;
+            uint bestLevel = 0;
+
+            foreach (SpTalentKeyBattleSkillData row in tables.GetTable<SpTalentKeyBattleSkillData>())
+            {
+                if (row.CBJBAFMMPDB != keyId || row.BattleSkillId == 0 || row.Level > level) continue;
+                if (row.Level < bestLevel) continue;
+
+                bestLevel = row.Level;
+                best = row.BattleSkillId;
+            }
+
+            return best == 0 ? null : best;
         }
 
         /// <summary>

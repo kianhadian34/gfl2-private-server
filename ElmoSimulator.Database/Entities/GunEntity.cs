@@ -43,6 +43,19 @@ namespace ElmoSimulator.Database.Entities
         /// </summary>
         public bool IsPeakTalentKeyInstalled { get; set; }
 
+        /// <summary>
+        /// The Expansion Key's Sp-tier level — the panel's "Tier 2" of a doll's expansion key, carried in
+        /// <c>Gun.NGJCBNLMPHP</c> (field 58), 0 while the tier is not unlocked.
+        /// </summary>
+        /// <remarks>
+        /// Only the seven dolls listed in <c>SpTalentKeyData</c> have a tier: the doll's expansion key id
+        /// (920000 + dollId), tier row id 920xxx01, level 1, cost `9012:1,2:10000`, battle skill `…909` — the
+        /// upgraded version of the key's base `…908` skill. <c>CS_GunSpTalentLvUp</c> (11187) raises it; the
+        /// first tier is the PointType 6 Helix node itself (activated with <c>GunTalentLvUp</c>), this column
+        /// is the one above it.
+        /// </remarks>
+        public uint SpTalentLevel { get; set; }
+
         public uint Preset { get; set; }
 
         public uint PresetId { get; set; }

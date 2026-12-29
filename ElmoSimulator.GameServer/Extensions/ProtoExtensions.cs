@@ -28,6 +28,9 @@ public static class ProtoExtensions
             Preset = (GunPresetType)gun.Preset,
             PresetId = gun.PresetId,
             TalentResetNum = gun.TalentResetNum,
+            // Field 58 (`NGJCBNLMPHP`) is the Expansion Key's Sp-tier level — the panel's "Tier 2" (1 once
+            // `CS_GunSpTalentLvUp` 11187 succeeded). 0 is omitted by proto3, the state of every doll without it.
+            NGJCBNLMPHP = gun.SpTalentLevel,
             WeaponId = gun.WeaponId,
             Love = new LoungeChatMessage
             {

@@ -651,6 +651,144 @@ namespace ElmoSimulator.GameServer.Handlers
             }
         }
 
+        /// <summary>
+        /// `CS_GunSpTalentLvUp` (11187) — the Expansion Key's **second tier** ("Tier 2"): the seven dolls in
+        /// <c>SpTalentKeyData</c> (keys 921025, 921028, 921032, 921034, 921037, 921055, 921058) carry one extra
+        /// upgrade above the PointType 6 Helix node. The tier row is `920xxx01` (`level` 1, cost
+        /// `9012:1,2:10000`), and activating it stores <c>Guns.SpTalentLevel</c>, sent as `Gun.NGJCBNLMPHP`
+        /// (field 58).
+        /// </summary>
+        /// <remarks>
+        /// The client names the KEY ITEM (`privateTalentSkillItemId = 921037`) and the tier level it wants
+        /// (`level = 1`) — observed 2026-12-29 21:04:01 for Ullrid 1037: `{ gunId: 1037,
+        /// privateTalentSkillItemId: 921037, level: 1 }`, answered by the base class's NotImplementedException
+        /// (the "server buffer" spinner). The tier row id (92103701) is accepted too. Anything the client does
+        /// not earn an answer for is echoed with the level the doll already has, so the spinner stops and
+        /// nothing is granted (the `RefuseTalentActivation` rule).
+        /// </remarks>
+        public override void HandleGunSpTalentLvUp(CS_GunSpTalentLvUp request, Connection connection)
+        {
+            if (connection.Account is null) return;
+            uint uid = connection.Account.Uid;
+
+            GunEntity? gun = inventoryService.GetPlayerInventory<GunEntity>(uid)
+                .FirstOrDefault(candidate => candidate.GunId == request.GunId);
+
+            if (gun is null)
+            {
+                Log.Warning("GunSpTalentLvUp: uid {Uid} has no doll {Doll}", uid, request.GunId);
+                return;
+            }
+
+            List<SpTalentKeyData> tiers = tableService.GetTable<SpTalentKeyData>()
+                .Where(row => row.Id == request.PrivateTalentSkillItemId
+                              || (row.CBJBAFMMPDB == request.PrivateTalentSkillItemId && row.Level == request.Level))
+                .ToList();
+
+            SpTalentKeyData? tier = tiers.FirstOrDefault(row => row.Id == request.PrivateTalentSkillItemId)
+                                    ?? tiers.FirstOrDefault();
+
+            uint? dollKey = TalentKeyClaims.ExpansionKey(tableService, gun.GunId);
+
+            bool valid = tier is not null
+                         && dollKey is not null && tier.CBJBAFMMPDB == dollKey
+                         && request.Level != 0 && tier.Level == request.Level
+                         && request.Level == gun.SpTalentLevel + 1
+                         && TalentKeyClaims.HasActiveNodeOfType(tableService, gun, TalentKeyClaims.ExpansionKeyPointType);
+
+            if (!valid)
+            {
+                Log.Information(
+                    "GunSpTalentLvUp refused: doll {Doll} key {Key} level {Level} (tier {Tier}, own key {Own}, current {Current}, expansion node active {Node})",
+                    gun.GunId, request.PrivateTalentSkillItemId, request.Level, tier?.Level, dollKey, gun.SpTalentLevel,
+                    TalentKeyClaims.HasActiveNodeOfType(tableService, gun, TalentKeyClaims.ExpansionKeyPointType));
+
+                connection.Send(new SC_GunSpTalentLvUp
+                {
+                    GunId = request.GunId,
+                    PrivateTalentSkillItemId = request.PrivateTalentSkillItemId,
+                    Level = gun.SpTalentLevel,
+                });
+                return;
+            }
+
+            Dictionary<uint, uint> cost = ParseTalentCost(tier!.Cost);
+
+            if (cost.Count == 0)
+            {
+                Log.Warning("GunSpTalentLvUp: tier row {Row} has an unreadable cost '{Cost}'", tier.Id, tier.Cost);
+                return;
+            }
+
+            List<ItemEntity> items = inventoryService.GetPlayerInventory<ItemEntity>(uid).ToList();
+
+            foreach (KeyValuePair<uint, uint> entry in cost)
+            {
+                ItemEntity? held = items.FirstOrDefault(item => item.ItemId == entry.Key);
+                uint have = held is null ? 0u : (uint)Math.Max(held.Count, 0);
+
+                if (have < entry.Value)
+                {
+                    Log.Information(
+                        "GunSpTalentLvUp refused: doll {Doll} tier {Row} needs {Need} x item {Item}, has {Have}",
+                        gun.GunId, tier.Id, entry.Value, entry.Key, have);
+
+                    connection.Send(new SC_GunSpTalentLvUp
+                    {
+                        GunId = request.GunId,
+                        PrivateTalentSkillItemId = request.PrivateTalentSkillItemId,
+                        Level = gun.SpTalentLevel,
+                    });
+                    return;
+                }
+            }
+
+            foreach (KeyValuePair<uint, uint> entry in cost)
+            {
+                ItemEntity held = items.First(item => item.ItemId == entry.Key);
+                held.Count -= (int)entry.Value;
+                if (held.Count <= 0) db.Items.Remove(held);
+            }
+
+            gun.SpTalentLevel = request.Level;
+            db.SaveChanges();
+
+            Log.Information(
+                "GunSpTalentLvUp: doll {Doll} expansion key {Key} tier -> {Level} (cost {Cost})",
+                gun.GunId, tier.CBJBAFMMPDB, gun.SpTalentLevel,
+                string.Join(",", cost.Select(pair => $"{pair.Key}x{pair.Value}")));
+
+            connection.Send(new SC_GunSpTalentLvUp
+            {
+                GunId = request.GunId,
+                PrivateTalentSkillItemId = request.PrivateTalentSkillItemId,
+                Level = gun.SpTalentLevel,
+            });
+
+            PushTalentCost(connection, cost, items);
+        }
+
+        /// <summary>`SpTalentKeyData.cost` — "item:count,item:count" (the tier rows carry "9012:1,2:10000").</summary>
+        private static Dictionary<uint, uint> ParseTalentCost(string text)
+        {
+            Dictionary<uint, uint> cost = [];
+
+            foreach (string part in (text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string[] pair = part.Split(':', StringSplitOptions.TrimEntries);
+
+                if (pair.Length != 2 || !uint.TryParse(pair[0], out uint item) || item == 0
+                    || !uint.TryParse(pair[1], out uint count) || count == 0)
+                {
+                    return [];
+                }
+
+                cost[item] = cost.GetValueOrDefault(item) + count;
+            }
+
+            return cost;
+        }
+
         /// <summary>Highest expansion tier: tier 1 caps at level 20, tier 5 at 60.</summary>
         private const uint MaxGunClass = 5;
         /// <summary>Level cap for an expansion tier: 20, 30, 40, 50, 60.</summary>
