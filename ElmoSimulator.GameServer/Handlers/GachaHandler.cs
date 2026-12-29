@@ -799,14 +799,6 @@ namespace ElmoSimulator.GameServer.Handlers
                 // pull is already announced by the line above, so skip her here.
                 .. ownedGuns.Where(g => convertedDolls.Contains(g.GunId) && !grantedDolls.Exists(d => d.GunId == g.GunId))
                             .Select(g => (IMessage)new SC_NewGun { Gun = g.ToProtoGunCharacter(tableService) }),
-                // P565 probe: a conversion drop leaves the doll "Not Obtained" for the rest of the session even
-                // though SC_NewGun and SC_AddIndex were both sent. Retail also pushes the collection index
-                // mid-session — steam6 (2.0) seq 89: a partial SC_Index (10131) carrying one type-10 entry beside
-                // its costume, no SC_AddIndex — so send the same partial index for the converted dolls:
-                // type 10 true (the same value the login index gives an owned doll) and her costume (type 13).
-                .. (convertedDolls.Count > 0
-                    ? new IMessage[] { BuildConvertedIndexPatch(ownedGuns, convertedDolls) }
-                    : Array.Empty<IMessage>()),
                 roster, gunSetting, unlockMap, keyList, weaponsMsg, itemsMsg, cumulative
             ];
 
@@ -826,29 +818,6 @@ namespace ElmoSimulator.GameServer.Handlers
                 gachaId, resp.Drops.Count, progress.Step, roster.Guns.Count,
                 pools.Elite.Count, pools.Featured, SecondUpFor(pools, gachaId),
                 pools.Standard.Count, pools.StandardWeapons.Count, pools.RetiredWeapons.Count);
-        }
-
-        /// <summary>
-        /// P565 probe — a partial <c>SC_Index</c> naming the dolls a draw converted, so the collection index
-        /// carries them again after the conversion drop. Mirrors the mid-session index push retail makes on a
-        /// grant (steam6 2.0, seq 89: <c>SC_Index</c> 10131 with a single type-10 entry beside the costume).
-        /// Type 10 uses the same value the login index gives an owned doll.
-        /// </summary>
-        private static SC_Index BuildConvertedIndexPatch(List<GunEntity> guns, HashSet<uint> convertedDolls)
-        {
-            ElmoSimulator.Common.Proto.Index dolls = new() { Type = 10 };
-            ElmoSimulator.Common.Proto.Index costumes = new() { Type = 13 };
-            foreach (GunEntity gun in guns)
-            {
-                if (!convertedDolls.Contains(gun.GunId)) continue;
-                dolls.Details[gun.GunId] = true;
-                if (gun.CostumeId != 0) costumes.Details[gun.CostumeId] = true;
-            }
-
-            SC_Index patch = new();
-            patch.Indices[10] = dolls;
-            if (costumes.Details.Count > 0) patch.Indices[13] = costumes;
-            return patch;
         }
 
         private GunEntity? GrantDoll(uint uid, uint itemId, List<GunData> allDolls, HashSet<uint> owned)
