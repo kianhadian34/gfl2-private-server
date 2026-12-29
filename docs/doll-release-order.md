@@ -61,6 +61,12 @@ at every date pin from January to June 2027 with **no exceptions logged**. Nothi
 [`asset-bundles.md`](asset-bundles.md) explains why the asset toolchain cannot settle it either, and audit P506 has the
 full probe record. Do not spend another evening on her without reading that chapter first.
 
+**Live confirmation (2026-12-29): the real CN release order skipped her.** The doll released after
+Asteria (`63`) was Cecilia (`65`), not Eagletta (`64`). So she was not ready to ship, and this build lacks
+whatever she needs (asset or release flag) — the client's silence is the build, not our server data. P506
+left her granted on purpose: when a future client or table set ships the missing piece she will render by
+herself.
+
 ## What data the unreleased dolls actually have
 
 For each of `1079`–`1084`, the row is complete enough to use:
