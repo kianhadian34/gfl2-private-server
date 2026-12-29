@@ -535,7 +535,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 567 | The invisible new doll is P564's SC_AddIndex pair; reverted too | 19088 |
 | 568 | Every granted doll reads Not Obtained: the Exp column default (120) | 19123 |
 | 569 | Clean account + wiped client prefs: grants are owned again | 19176 |
-| 570 | Duplicates verified on the clean account: the bug is closed | 19193 |
+| 570 | Duplicate check on the clean account: Koleda is the control, not the test | 19193 |
 
 ## 06-phases-241-332.md
 
