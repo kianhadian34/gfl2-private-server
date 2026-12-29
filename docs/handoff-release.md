@@ -74,6 +74,10 @@ rows from `artifacts\GachaData.1229935-cecilia.bytes`, blanks install-owned conf
 `--prune-postgres`, `--register-uninstall`, `--uninstall`, `--uninstall-postgres`, `--reset-starter`, `--page`,
 `--patch-gacha`, `--banners`, `--write-script`, `--dump-costumes`, `--grant-costumes`.
 
+**Patch notes.** The release body is the version's section of [`patch-notes.md`](patch-notes.md) — the ledger that is
+added to as each change is verified (Fixed / Internal / Known not-changed). At publish time: rebuild + zip, refresh
+the hashes above, mark the section published there, then `gh release create v<ver> … --notes-file` with that section.
+
 ## 3. Architecture in one screen
 
 | piece | what it is |

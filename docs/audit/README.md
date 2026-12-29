@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–583 | 329 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–584 | 330 |
 
-Total: **503 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 329, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **504 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 330, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -549,6 +549,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 581 | The Crew Deck avatar defaults to the Commander: MPFFENCOPFP 0, not Basti 1071 (0.1.38) | 19543 |
 | 582 | Weapon panel Calibrate: `CS_GunWeaponBreak` had no handler; reply 11028 `SC_GunWeaponBreak` + `SC_RemoveGunWeapon` | 19589 |
 | 583 | Expansion Key tier 2: `CS_GunSpTalentLvUp` (11187) had no handler; `SpTalentKeyData`, `Guns.SpTalentLevel` → field 58, `…909` skill | 19672 |
+| 584 | Documentation: verification write-ups for P581–P583, and `docs/patch-notes.md` — the release-notes ledger (0.1.38 pending, patch day) | 19737 |
 
 ## 06-phases-241-332.md
 
