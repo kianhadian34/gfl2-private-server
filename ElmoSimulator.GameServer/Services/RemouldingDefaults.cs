@@ -173,9 +173,12 @@ namespace ElmoSimulator.GameServer.Services
         /// </summary>
         /// <remarks>
         /// Each entry is the same doll under two romanisations — the left side is the gun table's `en_name` with its
-        /// rarity token stripped, the right side is the tail of `CoreData`'s icon. `CharolicSR` and `BiyocaSSR` are
-        /// deliberately absent: neither has a phonetically defensible counterpart (`krolik` / `belka`) and guessing
-        /// would attach a whole stat block to the wrong doll. They log as `NO core match` instead.
+        /// rarity token stripped, the right side is the tail of `CoreData`'s icon. `CharolicSR` → `krolik` and
+        /// `BiyocaSSR` → `belka` are not guesses: the client's own skill icons read `Skill_CharolicSR_*` /
+        /// `Skill_BiyocaSSR_*` (IOP wiki; Krolik's name files are Charolic, Belka is called Biyoca in game files),
+        /// and the two unresolved guns pair one-for-one with the two leftover cores (krolik 16, belka 18).
+        /// Leaving `charolic` out is what poisoned a roster in P578: core 0 went out as a missing `grassGroup.coreLevel`
+        /// and the client threw ArgumentOutOfRangeException/NullReferenceException handling the gun message.
         /// </remarks>
         private static readonly Dictionary<string, string> CoreAliases = new(StringComparer.Ordinal)
         {
@@ -183,6 +186,8 @@ namespace ElmoSimulator.GameServer.Services
             ["clukay"] = "klukai",
             ["mishty"] = "mechty",
             ["dusevnyj"] = "dushevnaya",
+            ["charolic"] = "krolik",
+            ["biyoca"] = "belka",
         };
 
         /// <summary>Lowercase alphanumerics only — the form both tables are compared in.</summary>
