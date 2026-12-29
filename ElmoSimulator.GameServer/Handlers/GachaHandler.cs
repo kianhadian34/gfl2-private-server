@@ -568,6 +568,14 @@ namespace ElmoSimulator.GameServer.Handlers
                     bool saturated = (long)grade * ArchivesPerDuplicate + heldNow >= (long)MaxGrade * ArchivesPerDuplicate;
                     uint pieces = tier == 0 ? 90u : 18u;
 
+                    // Same doll twice in ONE pull. The acquisition entry for her was already added earlier in
+                    // this loop; appending a doll-keyed conversion AFTER it leaves the client holding the
+                    // conversion as her final state, and she stays in "Doll(s) Not Obtained" at 30/30 with an
+                    // Unlock button while the database has her (P504: Welrod 1063, Qiongjiu 1027). The entry
+                    // order is therefore reversed for this one case — the conversion goes in front of the
+                    // acquisition, so the grant is the last thing the client reads for her id.
+                    bool grantedThisPull = grantedDolls.Exists(g => g.GunId == itemId);
+
                     // Retail's exact shape, decoded from a live Mica capture (docs Phase 139):
                     //   drop { item_id = doll, ext_items { coreItemId: 30 } }
                     // with NO item_num, NO relate, NO overflow_num and NO reason code. Sending
@@ -584,14 +592,34 @@ namespace ElmoSimulator.GameServer.Handlers
                     // `tran_items { 47: 18|90 }` — exactly what the capture showed for a maxed doll.
                     if (saturated) conversion.TranItems[RedundantPiecesItemId] = pieces;
 
-                    // P576: the conversion stays at its own draw position — natural roll order, so the result
-                    // screen reads left to right: New first, then the Converted copy. P504's reversal put the
-                    // conversion in front of the acquisition (Converted first on screen); the trailing-swap
-                    // guard below (P573) still keeps the list from ending on a conversion.
-                    if (grantedDolls.Exists(g => g.GunId == itemId))
-                        Log.Information("Gacha: doll {Doll} drawn twice in one pull; conversion left at its own draw position (after the acquisition)", itemId);
+                    int acquisition = -1;
+                    if (grantedThisPull)
+                    {
+                        for (int dropIdx = 0; dropIdx < resp.Drops.Count; dropIdx++)
+                        {
+                            if (resp.Drops[dropIdx].ItemId == itemId && resp.Drops[dropIdx].ItemNum == 1) { acquisition = dropIdx; break; }
+                        }
+                    }
 
-                    resp.Drops.Add(conversion);
+                    if (acquisition >= 0)
+                    {
+                        resp.Drops.Insert(acquisition, conversion);
+
+                        // Phase 575: the insert shifts every later drop by one — re-point the weapons whose
+                        // `relate` is still to be written, or the ids land on the wrong entries. Seen on the
+                        // 12:02:53 pull: 1080's acquisition carried relate 2261 and the last 10431 weapon none.
+                        for (int k = 0; k < pendingWeaponDrops.Count; k++)
+                        {
+                            (int dropIndex, WeaponEntity weapon) = pendingWeaponDrops[k];
+                            if (dropIndex >= acquisition) pendingWeaponDrops[k] = (dropIndex + 1, weapon);
+                        }
+
+                        Log.Information("Gacha: doll {Doll} drawn twice in one pull; conversion placed before the acquisition so she stays owned", itemId);
+                    }
+                    else
+                    {
+                        resp.Drops.Add(conversion);
+                    }
 
                     if (saturated)
                     {
