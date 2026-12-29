@@ -64,7 +64,10 @@ namespace ElmoSimulator.Database.Core
                 e.HasIndex(g => g.WeaponId);
                 e.Property(g => g.Id).ValueGeneratedOnAdd();
                 e.Property(g => g.Level).HasDefaultValue(1);
-                e.Property(g => g.Exp).HasDefaultValue(120u);
+                // P568: no default on `Exp`. The migration `AddGunWeaponLoadoutFields` gave the column
+                // `DEFAULT 120`, and `HasDefaultValue(120u)` made EF treat the CLR default 0 as "not set" —
+                // the column was omitted from INSERT and every gacha-granted doll was written with exp=120 at
+                // level 1, defeating P312's `Exp = 0`. With the default removed EF writes the value as-is.
                 e.Property(g => g.Energy).HasDefaultValue(120u);
                 e.Property(g => g.GunClass).HasDefaultValue(1u);
                 e.Property(g => g.LoveLevel).HasDefaultValue(1u);

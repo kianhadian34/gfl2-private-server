@@ -863,6 +863,18 @@ namespace ElmoSimulator.GameServer.Handlers
                 // existed converges on its next login instead of carrying empty key lists.
                 if (TalentKeyClaims.Apply(tableService, gun)) db.SaveChanges();
 
+                // P568: repair the `Exp = 120` rows every gacha grant wrote (see the DbContext note: the column's
+                // `HasDefaultValue(120u)` made EF omit it on INSERT, so the DB default landed at level 1). A
+                // level-1 doll has no exp within her level; anything else there is that default. This is the one
+                // field a starter (exp 0) and a granted doll differed on in the whole login bundle — and every
+                // granted doll reads as "Doll(s) Not Obtained" in the refitting room.
+                if (gun.Level == 1 && gun.Exp != 0)
+                {
+                    Log.Information("Login: doll {Doll} had exp {Exp} at level 1 (the Exp column default) — reset to 0", gun.GunId, gun.Exp);
+                    gun.Exp = 0;
+                    db.SaveChanges();
+                }
+
                 // NTR override: every doll sits at the affinity cap. See `AffinityDefaults`.
                 if (AffinityDefaults.Apply(gun)) db.SaveChanges();
 
