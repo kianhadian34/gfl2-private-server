@@ -44,7 +44,7 @@ public sealed class PanelWindow : Window
 
     public PanelWindow()
     {
-        Title = "ElmoSimulator";
+        Title = $"ElmoSimulator {InstallerService.ReleaseVersion}";
         // PNG, not the .ico: WPF's decoder rejects the multi-size ico Pillow writes
         // (System.IO.FileFormatException at construction, which killed the whole window).
         // Guarded as well - a missing cosmetic asset must never stop the installer.
@@ -64,13 +64,25 @@ public sealed class PanelWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         var root = new StackPanel { Margin = new Thickness(26, 22, 26, 18) };
-        root.Children.Add(new TextBlock
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
+        titleRow.Children.Add(new TextBlock
         {
             Text = "ELMOSIMULATOR",
             FontSize = 20,
             FontWeight = FontWeights.SemiBold,
             Foreground = Theme.Accent,
         });
+        // P577: the panel says which build it is — Discord reports cannot be triaged without it.
+        titleRow.Children.Add(new TextBlock
+        {
+            Text = $"v{InstallerService.ReleaseVersion}",
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Theme.Muted,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(10, 0, 0, 3),
+        });
+        root.Children.Add(titleRow);
         root.Children.Add(new TextBlock
         {
             Text = "Girls' Frontline 2: Exileum — private server",

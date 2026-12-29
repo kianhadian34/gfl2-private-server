@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using Newtonsoft.Json;
 using ElmoSimulator.Common.Proto;
@@ -44,7 +45,9 @@ namespace ElmoSimulator
 
 
 ");
-                Log.Information("Starting host...");
+                // P577: name the build in the log so a Discord bug report can be matched to a release.
+                string version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
+                Log.Information("Starting host... version {Version}", version);
 
                 var builder = WebApplication.CreateBuilder(args);
 
