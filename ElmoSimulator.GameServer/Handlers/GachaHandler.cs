@@ -604,6 +604,16 @@ namespace ElmoSimulator.GameServer.Handlers
                     if (acquisition >= 0)
                     {
                         resp.Drops.Insert(acquisition, conversion);
+
+                        // Phase 575: the insert shifts every later drop by one — re-point the weapons whose
+                        // `relate` is still to be written, or the ids land on the wrong entries. Seen on the
+                        // 12:02:53 pull: 1080's acquisition carried relate 2261 and the last 10431 weapon none.
+                        for (int k = 0; k < pendingWeaponDrops.Count; k++)
+                        {
+                            (int dropIndex, WeaponEntity weapon) = pendingWeaponDrops[k];
+                            if (dropIndex >= acquisition) pendingWeaponDrops[k] = (dropIndex + 1, weapon);
+                        }
+
                         Log.Information("Gacha: doll {Doll} drawn twice in one pull; conversion placed before the acquisition so she stays owned", itemId);
                     }
                     else
