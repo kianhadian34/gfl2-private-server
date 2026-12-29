@@ -96,9 +96,9 @@ line numbers; this table is a copy of its summary:**
 | [`audit/03-phases-100-149.md`](audit/03-phases-100-149.md) | 100–149 | 42 |
 | [`audit/04-phases-150-199.md`](audit/04-phases-150-199.md) | 150–199 | 23 |
 | [`audit/05-phases-200-240.md`](audit/05-phases-200-240.md) | 200–240 | 24 |
-| [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md) | **241–566** | **312** |
+| [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md) | **241–567** | **313** |
 
-Total **486 chapters** (recounted 2026-12-10 at Phase 542; the file kept growing past its original 300 ceiling, hence the
+Total **487 chapters** (recounted 2026-12-10 at Phase 542; the file kept growing past its original 300 ceiling, hence the
 name).
 
 The split was verified lossless — 15,855 non-blank lines, 0 missing, 0 extra, original order preserved.

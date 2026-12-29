@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–566 | 312 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–567 | 313 |
 
-Total: **486 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 312, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **487 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 313, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -532,6 +532,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 564 | SC_AddIndex type 10: the collection index only exists at login | 18932 |
 | 565 | The lock follows the duplicate event; partial SC_Index for converted dolls | 19001 |
 | 566 | The partial-SC_Index probe is a regression; the lock survives restarts | 19050 |
+| 567 | The invisible new doll is P564's SC_AddIndex pair; reverted too | 19088 |
 
 ## 06-phases-241-332.md
 
