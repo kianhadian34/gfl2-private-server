@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–579 | 325 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–580 | 326 |
 
-Total: **499 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 325, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **500 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 326, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -545,6 +545,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 577 | The build names itself: version in the panel, the wizard and the server log | 19423 |
 | 578 | The poison was Krolik: `CharolicSR` never matched a core (core 16; aliases charolic→krolik, biyoca→belka) | 19440 |
 | 579 | Documentation pass: 0.1.35–0.1.37, the Krolik class, Lotta in no pool, open Unlock | 19483 |
+| 580 | The Crew Deck: the avatar spawns as Basti in a T-pose (canned LobbyAvatarInfo, 1071/1002) | 19526 |
 
 ## 06-phases-241-332.md
 
