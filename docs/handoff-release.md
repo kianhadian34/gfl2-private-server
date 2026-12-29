@@ -1,13 +1,14 @@
-# Release handoff — ElmoSimulator 0.1.26 (2026-12-29)
+# Release handoff — ElmoSimulator 0.1.27 (2026-12-29)
 
 Everything a fresh session needs to ship, rebuild, install or debug the packaged release. The reasoning behind each
-decision is in the audit, **Phases 522–564** of [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md).
+decision is in the audit, **Phases 522–565** of [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md).
 
 ## Release history
 
 | Version | Phase | Change |
 |---|---|---|
-| 0.1.26 | P564 | `SC_AddIndex` type 10 (doll) + type 13 (costume) for every newly pulled doll — the collection index was login-only |
+| 0.1.27 | P565 | probe: partial `SC_Index` (type 10 true + type 13) for converted dolls after each dupe |
+| 0.1.26 | P564 | `SC_AddIndex` type 10/13 for newly pulled dolls (from the 2.7 capture) — did not cure the Not-Obtained state |
 | 0.1.25 | P563 | Neural Archives cap at V6 (180): copies past it pay Redundant Pieces (90 Elite / 18 Standard, `tran_items { 47: n }`) — cap verified working on 0.1.25; did not cure the Not-Obtained state (P564) |
 | 0.1.24 | P561 | reply re-sends `SC_NewGun` for converted dolls (did not cure the refitting-room state — see P563) |
 | 0.1.23 | P560 | panel re-reads `setup-state.json` while open; Start server shows "Server starting…" |
@@ -31,9 +32,9 @@ decision is in the audit, **Phases 522–564** of [`audit/06-phases-241-332.md`]
 
 | | |
 |---|---|
-| install | **verified end to end at 0.1.5 from an empty machine** (Phase 536), **0.1.6 installed and played by the operator** (Phase 539); **0.1.21→0.1.24 clean-installed over the HaoPlay 3.0.5388 client after the Phase 557 cleanup**; 0.1.25 clean-installed and played (P563 cap fired on Cecilia 1082); 0.1.26 built (not yet installed) |
-| artifact | `dist\ElmoSimulator-0.1.26\` (539 MB) and `dist\ElmoSimulator-0.1.26.zip` (**387,066,241 B**, 382 entries, `testzip` clean, `ElmoSimulator-0.1.26/` prefix) |
-| exe | `ElmoSimulator.exe`, 162,479,735 B single self-contained WPF file, `sha256 eafa5c379e24d43f…`; `Server\ElmoSimulator.GameServer.dll` carries P563 (archives capped at V6, 180) and P564 (`SC_AddIndex` type 10/13 for newly pulled dolls); the self-signed certificate prompt + Defender exclusion are the only user prompts |
+| install | **verified end to end at 0.1.5 from an empty machine** (Phase 536), **0.1.6 installed and played by the operator** (Phase 539); **0.1.21→0.1.24 clean-installed over the HaoPlay 3.0.5388 client after the Phase 557 cleanup**; 0.1.25 clean-installed and played (P563 cap fired); 0.1.26 installed and pulled (P564 did not cure it); 0.1.27 built (not yet installed) |
+| artifact | `dist\ElmoSimulator-0.1.27\` (539 MB) and `dist\ElmoSimulator-0.1.27.zip` (**387,066,444 B**, 382 entries, `testzip` clean, `ElmoSimulator-0.1.27/` prefix) |
+| exe | `ElmoSimulator.exe`, 162,479,735 B single self-contained WPF file, `sha256 4d185fae13463783…`; `Server\ElmoSimulator.GameServer.dll` carries P563 (archives capped at V6, 180), P564 (`SC_AddIndex` 10/13 for new dolls) and P565 (partial `SC_Index` for converted dolls); the self-signed certificate prompt + Defender exclusion are the only user prompts |
 | patcher payload | `goon.dll` (`sha256 8f6825f8…`) + `launcher.exe` (`sha256 82b307e0…`, unchanged since 0.1.4) |
 | dependency payload | `payload\PostgreSQL\postgresql-16.15-server-only.zip` (42 MB, pruned), `payload\Tables\tables-1229935.zip` (218 MB), `payload\sql\starter-account.sql` (+ `seed-stage-records.sql`) |
 | shipped config | `Server\appsettings.json` connection string and both thumbprints **blank** — that blank *is* the "not installed" signal. Verified by reading it back **from inside the zip** |
@@ -43,8 +44,8 @@ decision is in the audit, **Phases 522–564** of [`audit/06-phases-241-332.md`]
 ## 2. Build and run
 
 ```
-scripts\build-release.ps1 -Version 0.1.26 -Tables 1229935   # or a new version; never build over a running install
-dist\ElmoSimulator-0.1.26\ElmoSimulator.exe   # wizard when not installed, panel afterwards, --setup forces the wizard
+scripts\build-release.ps1 -Version 0.1.27 -Tables 1229935   # or a new version; never build over a running install
+dist\ElmoSimulator-0.1.27\ElmoSimulator.exe   # wizard when not installed, panel afterwards, --setup forces the wizard
 Server\run-server.cmd                          # from the panel's Start server; log at Server\logs\server.log
 ```
 
@@ -53,8 +54,8 @@ base directory included so the layout matches 0.1.4:
 
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory("dist\ElmoSimulator-0.1.26",
-    "dist\ElmoSimulator-0.1.26.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
+[System.IO.Compression.ZipFile]::CreateFromDirectory("dist\ElmoSimulator-0.1.27",
+    "dist\ElmoSimulator-0.1.27.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
 ```
 
 The build script publishes the server and the app, prunes the PostgreSQL archive, zips the tables, overlays the gacha
