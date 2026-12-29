@@ -156,7 +156,7 @@ has none of that. The click itself is still refused by the client, so the activa
 | — | weapon skins | `WeaponHandler.HandleUnlockAllWeaponAndModSkin`, `ReplaceGunWeaponHandler` | IMPL. |
 | 11024 | `CS_GunWeaponLockUnlock` | — | **MISSING** |
 | 11029 | `CS_GunWeaponDismantle` | — | **MISSING** |
-| 11033 → 11028 | `CS_GunWeaponBreak` (**Calibrate**) | `GunWeaponHandler.HandleGunWeaponBreak` | **IMPL. (P582, click pending)** — consumes an unequipped duplicate of the same weapon definition (`material_uid`), `Weapons.BreakTimes` +1 ("Calibration Rank" 1..6, the trait level `WeaponBreakData` / `WeaponBattleSkills` read), replies one main message: `SC_RemoveGunWeapon { material }` then `SC_GunWeaponBreak { id, break_times }` (the SC id is 11028, the CS 11033). `MNIPNBBJPJL` (3) and the items fallback are still unknown |
+| 11033 → 11028 | `CS_GunWeaponBreak` (**Calibrate**) | `GunWeaponHandler.HandleGunWeaponBreak` | **VERIFIED** (P582) — consumes an unequipped duplicate of the same weapon definition (`material_uid`), `Weapons.BreakTimes` +1 ("Calibration Rank" 1..6, the trait level `WeaponBreakData` / `WeaponBattleSkills` read), replies one main message: `SC_RemoveGunWeapon { material }` then `SC_GunWeaponBreak { id, break_times }` (the SC id is 11028, the CS 11033). `MNIPNBBJPJL` (3) and the items fallback are still unknown |
 | 11034 | `CS_GunWeaponEvolution` | — | **MISSING** |
 | 11036 / 11038 | weapon polarization (get / select) | — | **MISSING** |
 | 11040 | `CS_WeaponCompose` | — | **MISSING** |
@@ -238,7 +238,7 @@ rather than a hang (`DGBJPKONJHD(UInt16, IMessage)` in the stack is the packet d
 |---:|---|---|---|
 | 1 | Attachments → details | ~~**Calibrate** spins for ever~~ **fixed in P367** | 11073 now answers (11074 with the re-rolled vector) and the dialog's Confirm/Restore are handled too; the roll is uniform 100 %–200 % by operator request |
 | 2 | Attachments → weapon | ~~**Equip** spins for ever~~ **fixed in P429, confirmed across relog in P430** | 11068 `CS_GunWeaponModBelong` had no handler; it now resolves the weapon and instance, writes `Weapons.EquippedModIds` and echoes, and the worn state comes back at login through `GunWeaponLite.WeaponMods`. The panel's stats move with the attachment because the client computes them (P430) |
-| 3 | Weapons | dismantle / evolution / polarization / compose all silent; ~~**Calibrate** silent~~ **implemented in P582, click pending** | 11024, 11029, 11034, 11036/11038, 11040 unimplemented; 11033 answers now (§1.4) |
+| 3 | Weapons | dismantle / evolution / polarization / compose all silent; ~~**Calibrate** silent~~ **fixed in P582 (verified in game)** | 11024, 11029, 11034, 11036/11038, 11040 unimplemented; 11033 answers now (§1.4) |
 | 4 | Pattern Remoulder | **closed (P479–P489)** — install, swap, Remove All, Quick Equip, Max Level and the whole combat side work; the remaining hangs are decompose, the lock family and `GunTransform` | 11167, 11169/11173, 11171 (placeholder), 11175/11177/11179, 11197 unimplemented (§1.6). `11160` needs no handler — `f3` is a core id assigned at login (P485) |
 | 5 | Neural Helix | `GunSpTalentLvUp` (11187) hangs | unimplemented. `PublicTalentItemLevelUp` (11191) **is** implemented — that row above was stale (§1.3, P377). The `#-02` Common Key node is closed too — fixed in P366 |
 | 6 | Dolls | ~~dorm poses stay padlocked above their printed level~~ **CLOSED in P373** | the gate was **`SC_CountSection` type Achievement → rewards** (`docs/dorm.md` §5). Every pose now renders unlocked on an account whose dolls are all **level 1** (operator, 2026-11-01); the printed level was only the hint for an absent id. The counter family stays eliminated (`docs/player-counters.md` §5.7) |
@@ -249,7 +249,7 @@ rather than a hang (`DGBJPKONJHD(UInt16, IMessage)` in the stack is the packet d
 ## 4. Grading
 
 **Verified** in game by the operator at some point in the record: roster, levelling, expansion, Helix activation + relog
-restore, key installation/uninstallation (three rings), weapon level-up, attachment list, padlock toggle, Lock Plan
+restore, key installation/uninstallation (three rings), weapon level-up, **weapon Calibrate (P582)**, attachment list, padlock toggle, Lock Plan
 (catalogue, rules, switch), attachment calibration and Extreme Calibration, **attachment equip (P429, wire + save)**,
 Target Study drops in all four categories, **every dorm pose (P373)**, and the **Growth Data install / swap / Remove All /
 Quick Equip plus the Imagoform panel (P376, P488)**.
