@@ -32,7 +32,7 @@ Status at time of writing (2026-10-29, client `SUNBORN 3.0.5400`; the arc itself
 > | Keys — Fixed / Common / Peak rings, install + uninstall | **working** (§12–§13); a universal Common Key lives in one ring at a time and both dolls are repainted on a move |
 > | `#-02` Common Key node | **FIXED in P366, verified in game** — when every spine tier is active the server activates the node and sends `f44` + `f47`; it renders gold/Claimed and the key lands in the belt. An unfinished doll gets none of it. The client still refuses the *click*, so the activation is derived (§12) |
 > | `CS_LockGunPublicTalentItem` (11189) | **implemented** since P347 (`GunHandler.HandleLockGunPublicTalentItem`) — §11.3 below still listed it as missing |
-> | `CS_GunSpTalentLvUp` (11187) | **implemented in P583** — the **Expansion Key's Tier 2** (`SpTalentKeyData`, the seven dolls 921025, 921028, 921032, 921034, 921037, 921055, 921058): `Guns.SpTalentLevel` travels as `Gun.NGJCBNLMPHP` (f58), the tier replaces the key's base `…908` battle skill with the `…909` one (§14). `CS_GunTalentReset` (11118) is **still unimplemented** — it hangs the client on click. (`PublicTalentItemLevelUp` 11191 was listed here too; it is the universal-key evolution and has been **implemented and verified since P377** — `PublicTalentHandler.HandlePublicTalentItemLevelUp`) |
+> | `CS_GunSpTalentLvUp` (11187) | **implemented and verified in P583** — the **Expansion Key's Tier 2** (`SpTalentKeyData`, the seven dolls 921025, 921028, 921032, 921034, 921037, 921055, 921058): `Guns.SpTalentLevel` travels as `Gun.NGJCBNLMPHP` (f58), the tier replaces the key's base `…908` battle skill with the `…909` one (§14). `CS_GunTalentReset` (11118) is **still unimplemented** — it hangs the client on click. (`PublicTalentItemLevelUp` 11191 was listed here too; it is the universal-key evolution and has been **implemented and verified since P377** — `PublicTalentHandler.HandlePublicTalentItemLevelUp`) |
 > | A doll **drawn mid-session** | **fixed in P365, verified in game** — the achievement map *and* `SC_LobbyGetGunSetting` (the room's doll rail) are pushed in the draw reply, so neither her Helix nor her card waits for a relog. The map is the gate; no level is compared. **P366** adds the other half: her whole tree can be walked in the same session, the Common Key claimed, without a relog |
 > | Dorm poses and the Pattern Remoulder's own lock | **both CLOSED** — the pose gate was `SC_CountSection` Achievement → rewards (P373, `docs/dorm.md` §5), and the pattern slot's gate was the doll record's `grass_group` (P376), with the pattern itself finished at P479–P489 (`docs/remoulding.md`). Neither was ever the counters |
 > | Account state on this host (2026-11-01, after the P365 in-game test) | 5 dolls (`1008, 1017, 1026, 1029, 1078`), all level 1 / class 1, `TalentTree` empty, `IsAllTalentUnlock = false`, `IsGetPublicTalentSkillItem = true` (the forced Common Key). The seven probe-drawn dolls were removed and dumped to `artifacts/backups/guns-weapons-pre-reset-20261101-104043.dump` |
@@ -510,7 +510,7 @@ The relog restore is **closed** (§7). What is left on this subsystem, in priori
    multi-bit path is proven against retail's bytes (`1017` = `19`, `1041` = `3`) and the table arithmetic,
    not by a click. Two activations on one doll, then a relog, is the cheap confirmation.
 3. **One Helix message is still unhandled**: `GunTalentReset` (11118) hangs the client until implemented — reply
-   even on refusal. `GunSpTalentLvUp` (11187) is implemented since P583 (§14). (`PublicTalentItemLevelUp` 11191 is
+   even on refusal. `GunSpTalentLvUp` (11187) is implemented and verified in game since P583 (§14). (`PublicTalentItemLevelUp` 11191 is
    implemented, P377; `LockGunPublicTalentItem` 11189 since P347; the Fortification tab is covered by
    `GunClassUpdate`.)
 4. **Do not replay activation.** With field 51 carrying state, a replay is not merely useless, it can pay
@@ -536,7 +536,15 @@ the node itself (PointType 6, activated with `CS_GunTalentLvUp` 11116). Tier 2 i
 The two skills are alternative texts of the same key (10370908 "After using Blade Whirlwind … follow up with 1 extra
 instance …"; 10370909 "Before every instance of Blade Whirlwind … inflicts Mark of Prey …"), which is why the tier is
 a replacement. No capture contains a tier-unlocked doll, so the field-58 mapping and the `f12` substitution come from
-the proto and the GRIFFIN emulator (which stores the tier in field 58) — verified in game, P583.
+the proto and the GRIFFIN emulator (which stores the tier in field 58).
+
+**Verified in game (P583, 21:59:14):** tier 2 activated on Ullrid — the log shows `CS_GunSpTalentLvUp { gunId 1037,
+privateTalentSkillItemId 921037, level 1 }` → `GunSpTalentLvUp: doll 1037 expansion key 921037 tier -> 1 (cost
+9012x1,2x10000)` → `SC_GunSpTalentLvUp` (11188) → `SC_UpdateItem 9012 → 999999977` → `SC_ResourceUpdate 2 →
+999872999`; DB `Guns` 1037 `SpTalentLevel` 1. The operator confirmed the panel reads as intended. **Not exercised
+yet:** the battle substitution — no `StageInto` ran afterwards and the expansion key was not installed in the ring
+(`IsPeakTalentKeyInstalled` false), so the `10370909` entry in `f12` is still a table reading. Watch the
+`StageInto: f12 keys — gun …` line in the first battle with the key installed.
 
 ---
 
