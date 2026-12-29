@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–581 | 327 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–582 | 328 |
 
-Total: **501 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 327, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **502 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 328, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -547,6 +547,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 579 | Documentation pass: 0.1.35–0.1.37, the Krolik class, Lotta in no pool, open Unlock | 19483 |
 | 580 | The Crew Deck: the avatar spawns as Basti in a T-pose (canned LobbyAvatarInfo, 1071/1002) | 19526 |
 | 581 | The Crew Deck avatar defaults to the Commander: MPFFENCOPFP 0, not Basti 1071 (0.1.38) | 19543 |
+| 582 | Weapon panel Calibrate: `CS_GunWeaponBreak` had no handler; reply 11028 `SC_GunWeaponBreak` + `SC_RemoveGunWeapon` | 19589 |
 
 ## 06-phases-241-332.md
 

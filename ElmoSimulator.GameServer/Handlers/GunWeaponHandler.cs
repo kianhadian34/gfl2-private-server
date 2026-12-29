@@ -1,4 +1,5 @@
-﻿using ElmoSimulator.Common.Networking;
+﻿using Google.Protobuf;
+using ElmoSimulator.Common.Networking;
 using ElmoSimulator.Common.Proto;
 using ElmoSimulator.Common.Protocol;
 using ElmoSimulator.Common.Table;
@@ -807,6 +808,73 @@ namespace ElmoSimulator.GameServer.Handlers
             connection.Send(
                 new SC_GunWeaponBelong { Id = previous.Id, GunId = previous.GunId },
                 new SC_GunWeaponBelong { Id = weapon.Id, GunId = weapon.GunId });
+        }
+
+        /// <summary>
+        /// `CS_GunWeaponBreak` (11033) — the weapon panel's **Calibrate**: one duplicate of the same weapon
+        /// definition (`material_uid`, not worn) is consumed to raise `Weapons.BreakTimes`, the "Calibration
+        /// Rank" the client shows from `GunWeaponLite.break_times` and `WeaponBattleSkills` reads for the trait.
+        /// </summary>
+        /// <remarks>
+        /// The reply is the out-of-order `MsgScGunWeaponBreak` (11028), not 11034: `SC_RemoveGunWeapon { material }`
+        /// and `SC_GunWeaponBreak { id, break_times }` travel in ONE main message so the client drops the duplicate
+        /// and repaints the rank in the same pass (P514/P515: two main messages make it render a frame between them).
+        /// Observed 2026-12-29 19:36:12 — `{ "id": 2121, "materialUid": 2582 }`, both `WeaponId 10803`, the target
+        /// worn on Asteria and the material free — answered by the base class's NotImplementedException. The
+        /// bool `MNIPNBBJPJL` (3) was absent; its meaning is still unknown.
+        /// </remarks>
+        public override void HandleGunWeaponBreak(CS_GunWeaponBreak request, Connection connection)
+        {
+            if (connection.Account is null) return;
+
+            uint uid = connection.Account.Uid;
+            WeaponEntity[] weapons = inventoryService.GetPlayerInventory<WeaponEntity>(uid);
+
+            WeaponEntity? weapon = weapons.FirstOrDefault(candidate => candidate.Id == request.Id);
+            WeaponEntity? material = weapons.FirstOrDefault(candidate => candidate.Id == request.MaterialUid);
+            uint maxBreak = MaxBreakTimes(weapon?.WeaponId ?? 0);
+
+            if (weapon is null || material is null || weapon.Id == material.Id
+                || material.WeaponId != weapon.WeaponId || material.GunId != 0
+                || (uint)weapon.BreakTimes >= maxBreak)
+            {
+                Log.Warning(
+                    "GunWeaponBreak refused: uid {Uid} weapon {Weapon} material {Material} (weapon owned {WeaponOwned} id {WeaponId} break {Break}/{Max}, material owned {MaterialOwned} id {MaterialId} gun {MaterialGun})",
+                    uid, request.Id, request.MaterialUid, weapon is not null, weapon?.WeaponId,
+                    weapon?.BreakTimes, maxBreak, material is not null, material?.WeaponId, material?.GunId);
+                return;
+            }
+
+            if (!inventoryService.Remove(uid, material))
+            {
+                Log.Warning("GunWeaponBreak refused: uid {Uid} could not remove material weapon {Material}",
+                    uid, request.MaterialUid);
+                return;
+            }
+
+            weapon.BreakTimes += 1;
+            weaponRepository.SaveChanges();
+
+            Log.Information("GunWeaponBreak: uid {Uid} weapon {Weapon} calibration rank -> {Times}, consumed duplicate {Material}",
+                uid, weapon.Id, weapon.BreakTimes, request.MaterialUid);
+
+            List<IMessage> reply =
+            [
+                new SC_RemoveGunWeapon { Id = request.MaterialUid },
+                new SC_GunWeaponBreak { Id = weapon.Id, BreakTimes = (uint)weapon.BreakTimes },
+            ];
+            connection.SendAutoEncrypted(reply.ToArray());
+        }
+
+        /// <summary>Highest break level the client's own WeaponBreakData lists for this weapon (6 when absent).</summary>
+        private uint MaxBreakTimes(uint weaponDefinition)
+        {
+            uint max = 0;
+            foreach (ElmoSimulator.Common.Table.WeaponBreakData row in
+                     tableService.GetTable<ElmoSimulator.Common.Table.WeaponBreakData>())
+                if (row.Weapon == weaponDefinition && row.BreakNum > max) max = row.BreakNum;
+
+            return max == 0 ? 6u : max;
         }
 
     }
