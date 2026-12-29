@@ -717,6 +717,18 @@ namespace ElmoSimulator.GameServer.Handlers
                     UserDropCache last = resp.Drops[^1];
                     resp.Drops[^1] = resp.Drops[target];
                     resp.Drops[target] = last;
+
+                    // The weapon drop that moved into the last slot is named there by `pendingWeaponDrops`
+                    // (written after the save). Swap those indices with it too, or the relate lands on the
+                    // conversion instead of the weapon (P574: 0.1.31 wrote relate 2154 onto the 1082 drop).
+                    int lastIndex = resp.Drops.Count - 1;
+                    for (int k = 0; k < pendingWeaponDrops.Count; k++)
+                    {
+                        (int dropIndex, WeaponEntity weapon) = pendingWeaponDrops[k];
+                        if (dropIndex == target) pendingWeaponDrops[k] = (lastIndex, weapon);
+                        else if (dropIndex == lastIndex) pendingWeaponDrops[k] = (target, weapon);
+                    }
+
                     Log.Information("Gacha: the draw ended on a conversion ({Doll}); moved it ahead of drop {Index} so the list ends on item {Item}",
                         last.ItemId, target, resp.Drops[^1].ItemId);
                 }
