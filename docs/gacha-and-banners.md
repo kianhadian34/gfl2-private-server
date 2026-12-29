@@ -206,3 +206,17 @@ the `SC_Sync.timestamp` the server sends it. As soon as `ELMO_SERVER_TIME` is pi
 banner the client draws is not "live" to the server, so it is never named in `SC_GachaList` and carries no pity counter
 (observed at a 2027 pin — a banner starting 2026-12-31 was read from the table and then silently dropped). It now reads
 `StaticConfig.ServerTimeUnix`, which is the value the client is given and falls back to the real clock when unset.
+
+## 9. Dolls that no banner lists
+
+Checked at P579 against the runtime table (`intl\GachaData.bytes` via `ELMO_GACHA_TABLE`): **234 rows, 210 served**
+at the 2027-02-01 pin (107 character/standard, 103 weapon, 2 type-5, one type-1, one type-2).
+
+- Every served character banner carries a **non-empty 4★ disclosure list** — always the same nine SR dolls
+  `1001, 1008, 1009, 1017, 1022, 1024, 1026, 1036, 1038`. The `allDolls.Where(Rank == 4)` fallback in
+  `GachaHandler` therefore never runs on this table.
+- **`1041` Lotta is in none of `f22 / f23 / f27 / f29 / f30` of all 234 rows** — she is in no pool (4★, 5★,
+  rate-up or featured) and cannot drop. An operator report of "never got her" is correct behaviour, not a bug.
+- Dolls in **no served-banner pool at all**: `1040` Papasha, `1041` Lotta, `1061` Balthilde, `1075`
+  NemesisGnosis, `1081` Eagletta, `1082` Cecilia (reachable only through `ELMO_SECOND_UP`), `1083` Agent, `1084`
+  ColphneDoppelgaenger. Pool union over all served banners = 59 of the 67 GunData dolls.

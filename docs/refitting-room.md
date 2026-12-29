@@ -54,6 +54,14 @@ a shape retail does not send (usually empty); **MISSING** = no override exists, 
 > the newest doll is guilty — P503 blamed Koleda for a fixture that was poisoning every pull, and P504 blamed Ksenia for a
 > costume the grant path wrote.
 
+> **A missing Imagoform core collapses the rail to the archive holders (P578).** Krolik `1001` went out with
+> `grassGroup.coreLevel` absent (0) — `GunData.en_name` `CharolicSR` had no `CoreAliases` entry, while `CoreData`
+> names the core `RemouldingPattern_Core_Scout_Krolik` (16) — and the client threw `ArgumentOutOfRangeException`
+> plus `NullReferenceException at KPJJLPIEOIE.HLBFLBHEBID` inside packet dispatch. The room then showed **only the
+> dolls with Neural Archives** and the rest of the roster looked unobtained. `CoreAliases` now maps
+> `charolic`→`krolik` and `biyoca`→`belka`; all 67 dolls resolve a core (P578, 0.1.37). If the room ever collapses
+> again: check every `Guns.RemouldCoreLevel` is non-zero (`select "GunId" from "Guns" where "RemouldCoreLevel"=0`).
+
 ### 1.1a Attachments — Remove All is a slot-less request
 
 `CS_GunWeaponModBelong` (11068) is one message doing three jobs, distinguished only by its fields:
@@ -234,6 +242,7 @@ rather than a hang (`DGBJPKONJHD(UInt16, IMessage)` in the stack is the packet d
 | 4 | Pattern Remoulder | **closed (P479–P489)** — install, swap, Remove All, Quick Equip, Max Level and the whole combat side work; the remaining hangs are decompose, the lock family and `GunTransform` | 11167, 11169/11173, 11171 (placeholder), 11175/11177/11179, 11197 unimplemented (§1.6). `11160` needs no handler — `f3` is a core id assigned at login (P485) |
 | 5 | Neural Helix | `GunSpTalentLvUp` (11187) hangs | unimplemented. `PublicTalentItemLevelUp` (11191) **is** implemented — that row above was stale (§1.3, P377). The `#-02` Common Key node is closed too — fixed in P366 |
 | 6 | Dolls | ~~dorm poses stay padlocked above their printed level~~ **CLOSED in P373** | the gate was **`SC_CountSection` type Achievement → rewards** (`docs/dorm.md` §5). Every pose now renders unlocked on an account whose dolls are all **level 1** (operator, 2026-11-01); the printed level was only the hint for an absent id. The counter family stays eliminated (`docs/player-counters.md` §5.7) |
+| 7 | Dolls | **Unlock** on a not-obtained doll (30/30 archives) spends the archives and does not unlock her | **open (P578)** — `Unlock` sends `CS_GunUpgrade {gunId}`, the same message as Fortify; `HandleGunUpgrade` has no ownership check and set grade 1 on locked Colphne (`GunUpgrade: doll 1009 -> grade 1 (spent 30 archives 4009)`). Retail's request unlocks the doll; needs an `!owned` branch |
 
 ---
 

@@ -28,6 +28,13 @@ the panel has nothing to draw and prints the Growth Data hint. Retail sends it o
 1048 → `idx 60`, six plugin uids, `f3 = 19` (its core id, §2); 1049 → `idx 30` alone. `idx` is the **pattern level**, not
 the doll's combat level.
 
+**The core id comes from `CoreAliases` name matching (P578).** `RemouldingDefaults.CoreMap` matches `GunData.en_name`
+(rarity token stripped) to the tail of the `CoreData` icon `RemouldingPattern_Core_<class>_<name>.png`, with
+`CoreAliases` for the romanisation drift (`macqiato`→`makiatto`, `clukay`→`klukai`, `mishty`→`mechty`,
+`dusevnyj`→`dushevnaya`, `charolic`→`krolik`, `biyoca`→`belka`). A doll left out of that map gets
+`CoreForDoll = 0`, and her `SC_NewGun` goes out without `grassGroup.coreLevel` (protobuf omits zero) — which the
+client chokes on (P578: Krolik, roster collapsed). All 67 dolls resolve now (67/67, no duplicates, no unused cores).
+
 ---
 
 ## 2. The model
