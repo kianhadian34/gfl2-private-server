@@ -1,12 +1,13 @@
-# Release handoff — ElmoSimulator 0.1.37 (2026-12-29)
+# Release handoff — ElmoSimulator 0.1.38 (2026-12-29)
 
 Everything a fresh session needs to ship, rebuild, install or debug the packaged release. The reasoning behind each
-decision is in the audit, **Phases 522–579** of [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md).
+decision is in the audit, **Phases 522–581** of [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md).
 
 ## Release history
 
 | Version | Phase | Change |
 |---|---|---|
+| 0.1.38 | P581 | Crew Deck avatar defaults to the **Commander**: `SC_LobbyAvatarInfo` replies `MPFFENCOPFP` 0 (was 1071 = Basti, which rendered in a T-pose), outfit `OCCAHBFCHNP` 1002 kept |
 | 0.1.37 | P578 | Krolik poison: `CharolicSR` had no core match → `grassGroup.coreLevel` 0 → client ArgumentOutOfRange; aliases `charolic`→`krolik` (16), `biyoca`→`belka` (18) |
 | 0.1.36 | P577 | the build names itself — version in the panel header/title, the wizard, and the server's `Starting host... version` line |
 | 0.1.35 | P576 | 0.1.34's natural order re-locked the twice-drawn doll (Asteria 1080) — reverted; conversion stays ahead of the acquisition |
@@ -41,9 +42,9 @@ decision is in the audit, **Phases 522–579** of [`audit/06-phases-241-332.md`]
 
 | | |
 |---|---|
-| install | **verified end to end at 0.1.5 from an empty machine** (Phase 536), **0.1.6 installed and played by the operator** (Phase 539); **0.1.21→0.1.24 clean-installed over the HaoPlay 3.0.5388 client after the Phase 557 cleanup**; 0.1.25 clean-installed and played (P563 cap fired); 0.1.26 installed and pulled (P564 did not cure it); 0.1.27 installed — regression (new dolls invisible, 1 s pull stall); 0.1.28 installed — new dolls still invisible; 0.1.29 installed — new dolls still Not Obtained (exp=120); 0.1.30 installed & played on a clean account: grants owned, dupes owned, V6 cap works (P569–P572); 0.1.31 installed: swap fired on 11:40:16 pull (1082 conversion moved ahead of 10331) but wrote the weapon relate onto the conversion; 0.1.32 installed; 255001 pull drew Asteria twice in one pull → conversion insert shifted relates (1080 acq carried relate 2261, a 10431 weapon had none) → client broke; 0.1.33 installed (same-doll-twice clean, Converted-first); 0.1.34 test with natural order re-locked 1080 → reverted; 0.1.35 published on GitHub (v0.1.35, patchnote with all gacha fixes since 0.1.24); 0.1.36 installed — panel/header/log show v0.1.36 — and published (v0.1.36); 0.1.37 installed by the operator and published (v0.1.37); Krolik pulled on 0.1.36 reproduced the poison (core 0 → room collapsed), patched to core 16 in the DB, then fixed for good by the 0.1.37 alias |
-| artifact | `dist\ElmoSimulator-0.1.37\` (539 MB) and `dist\ElmoSimulator-0.1.37.zip` (**387,066,714 B**, 382 entries, `testzip` clean, `ElmoSimulator-0.1.37/` prefix) |
-| exe | `ElmoSimulator.exe`, 162,479,735 B single self-contained WPF file, `sha256 fb423bb1cea8a38a…`; `Server\ElmoSimulator.GameServer.dll` carries P563 (archives capped at V6, 180), P568 (`Guns.Exp` default 120 removed), P573–P575 (drop-list swap, relate remap, same-doll-twice insert), P577 (`Starting host... version` line), P578 (core aliases `charolic`→`krolik`, `biyoca`→`belka`); the self-signed certificate prompt + Defender exclusion are the only user prompts |
+| install | **verified end to end at 0.1.5 from an empty machine** (Phase 536), **0.1.6 installed and played by the operator** (Phase 539); **0.1.21→0.1.24 clean-installed over the HaoPlay 3.0.5388 client after the Phase 557 cleanup**; 0.1.25 clean-installed and played (P563 cap fired); 0.1.26 installed and pulled (P564 did not cure it); 0.1.27 installed — regression (new dolls invisible, 1 s pull stall); 0.1.28 installed — new dolls still invisible; 0.1.29 installed — new dolls still Not Obtained (exp=120); 0.1.30 installed & played on a clean account: grants owned, dupes owned, V6 cap works (P569–P572); 0.1.31 installed: swap fired on 11:40:16 pull (1082 conversion moved ahead of 10331) but wrote the weapon relate onto the conversion; 0.1.32 installed; 255001 pull drew Asteria twice in one pull → conversion insert shifted relates (1080 acq carried relate 2261, a 10431 weapon had none) → client broke; 0.1.33 installed (same-doll-twice clean, Converted-first); 0.1.34 test with natural order re-locked 1080 → reverted; 0.1.35 published on GitHub (v0.1.35, patchnote with all gacha fixes since 0.1.24); 0.1.36 installed — panel/header/log show v0.1.36 — and published (v0.1.36); 0.1.37 installed by the operator and published (v0.1.37); Krolik pulled on 0.1.36 reproduced the poison (core 0 → room collapsed), patched to core 16 in the DB, then fixed for good by the 0.1.37 alias; 0.1.38 built (P581 Crew Deck avatar → Commander) — **not yet installed** |
+| artifact | `dist\ElmoSimulator-0.1.38\` (539 MB) and `dist\ElmoSimulator-0.1.38.zip` (**383,131,755 B**, 382 entries, `testzip` clean, `ElmoSimulator-0.1.38/` prefix) |
+| exe | `ElmoSimulator.exe`, 162,479,735 B single self-contained WPF file, `sha256 617dd8371bb08b09…`; `Server\ElmoSimulator.GameServer.dll` carries P563 (archives capped at V6, 180), P568 (`Guns.Exp` default 120 removed), P573–P575 (drop-list swap, relate remap, same-doll-twice insert), P577 (`Starting host... version` line), P578 (core aliases `charolic`→`krolik`, `biyoca`→`belka`), P581 (`SC_LobbyAvatarInfo` → Commander `MPFFENCOPFP` 0); the self-signed certificate prompt + Defender exclusion are the only user prompts |
 | patcher payload | `goon.dll` (`sha256 8f6825f8…`) + `launcher.exe` (`sha256 82b307e0…`, unchanged since 0.1.4) |
 | dependency payload | `payload\PostgreSQL\postgresql-16.15-server-only.zip` (42 MB, pruned), `payload\Tables\tables-1229935.zip` (218 MB), `payload\sql\starter-account.sql` (+ `seed-stage-records.sql`) |
 | shipped config | `Server\appsettings.json` connection string and both thumbprints **blank** — that blank *is* the "not installed" signal. Verified by reading it back **from inside the zip** |
@@ -53,8 +54,8 @@ decision is in the audit, **Phases 522–579** of [`audit/06-phases-241-332.md`]
 ## 2. Build and run
 
 ```
-scripts\build-release.ps1 -Version 0.1.37 -Tables 1229935   # or a new version; never build over a running install
-dist\ElmoSimulator-0.1.37\ElmoSimulator.exe   # wizard when not installed, panel afterwards, --setup forces the wizard
+scripts\build-release.ps1 -Version 0.1.38 -Tables 1229935   # or a new version; never build over a running install
+dist\ElmoSimulator-0.1.38\ElmoSimulator.exe   # wizard when not installed, panel afterwards, --setup forces the wizard
 Server\run-server.cmd                          # from the panel's Start server; log at Server\logs\server.log
 ```
 
@@ -63,8 +64,8 @@ base directory included so the layout matches 0.1.4:
 
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory("dist\ElmoSimulator-0.1.37",
-    "dist\ElmoSimulator-0.1.37.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
+[System.IO.Compression.ZipFile]::CreateFromDirectory("dist\ElmoSimulator-0.1.38",
+    "dist\ElmoSimulator-0.1.38.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
 ```
 
 The build script publishes the server and the app, prunes the PostgreSQL archive, zips the tables, overlays the gacha
@@ -102,6 +103,7 @@ rows from `artifacts\GachaData.1229935-cecilia.bytes`, blanks install-owned conf
 | **Unlock on a not-obtained doll** | **open (P578)** — `Unlock` sends `CS_GunUpgrade {gunId}`, the Fortify message; `GunHandler.HandleGunUpgrade` has no ownership check, so it spent 30 archives and set grade 1 on locked Colphne (`GunUpgrade: doll 1009 -> grade 1 (spent 30 archives 4009)`). Retail's request unlocks the doll; needs the `!owned` branch |
 | **unresolved Imagoform core poisons the roster** | **fixed class (P578)** — a doll whose `CoreForDoll` is 0 goes out with `grassGroup.coreLevel` 0 (protobuf omits it), and the client throws `ArgumentOutOfRangeException` / `NullReferenceException` in packet dispatch, collapsing the Refitting Room to the archive holders. All 67 now resolve (67/67, no duplicates) |
 | Lotta `1041` is in no gacha pool | table fact (P579): no `f22/f23/f27/f29/f30` of the 234 GachaData rows names her; the 4★ disclosure is always the same nine SR dolls. No change made |
+| **Crew Deck avatar** | **default fixed (P581, 0.1.38, verification pending)** — `SC_LobbyAvatarInfo` replied the canned Basti `1071` (a doll id, not an allowed avatar → T-pose); now `MPFFENCOPFP` 0 (the Commander — the client's own P cycle sends 0 and 10002). `CS_LobbyAvatarSwitch` / `CS_LobbyAvatarClotheChange` are still echoes: nothing persisted, and 10002 unresolved — `docs/crew-deck.md` |
 
 ## 5. Traps that already cost time — do not re-learn them
 

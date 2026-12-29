@@ -1657,11 +1657,15 @@ namespace ElmoSimulator.GameServer.Handlers
 
                 public override void HandleLobbyAvatarInfo(CS_LobbyAvatarInfo request, Connection connection)
         {
+            // P581: avatar 0 is the Commander. 1071 was Basti — not an allowed Crew Deck avatar, so the client
+            // had no avatar animation set for her and drew the figure in a T-pose. The client itself sends
+            // CS_LobbyAvatarSwitch with MPFFENCOPFP absent (0) when P cycles back to the Commander (2026-12-29
+            // 18:06:29 and 18:07:04); OCCAHBFCHNP 1002 is a LobbyCommanderClothesData row (1001-1003).
             connection.Send(new SC_LobbyAvatarInfo
             {
                 HIOGBPMJGON = new CGLPDAABOEP
                 {
-                    MPFFENCOPFP = 1071,
+                    MPFFENCOPFP = 0,
                     OCCAHBFCHNP = 1002,
                 },
             });
