@@ -701,6 +701,27 @@ namespace ElmoSimulator.GameServer.Handlers
 
             if (progress.Step >= pity) progress.Step = 0;
 
+            // Phase 573: never leave the drop list ending on a conversion. Operator evidence (clean account,
+            // 2026-12-29): the one ten-pull whose drop list ended on a duplicate conversion (Nagant 1026,
+            // 11:22:02) left that doll in "Doll(s) Not Obtained" with 30/30 Unlock; every other pull in the
+            // session ended on an acquisition or a weapon and its duplicates stayed owned. The historical lock
+            // sets match the same rule. Swap the trailing conversion with the nearest non-conversion drop so
+            // the list ends on a grant again (screen order is cosmetic).
+            if (resp.Drops.Count > 1 && IsConversionDrop(resp.Drops[^1]))
+            {
+                int target = resp.Drops.Count - 2;
+                while (target >= 0 && IsConversionDrop(resp.Drops[target])) target--;
+
+                if (target >= 0)
+                {
+                    UserDropCache last = resp.Drops[^1];
+                    resp.Drops[^1] = resp.Drops[target];
+                    resp.Drops[target] = last;
+                    Log.Information("Gacha: the draw ended on a conversion ({Doll}); moved it ahead of drop {Index} so the list ends on item {Item}",
+                        last.ItemId, target, resp.Drops[^1].ItemId);
+                }
+            }
+
             foreach (KeyValuePair<uint, int> grant in pendingWeapons)
             {
                 ItemEntity? existing = db.Items
@@ -808,6 +829,13 @@ namespace ElmoSimulator.GameServer.Handlers
                 pools.Elite.Count, pools.Featured, SecondUpFor(pools, gachaId),
                 pools.Standard.Count, pools.StandardWeapons.Count, pools.RetiredWeapons.Count);
         }
+
+        /// <summary>
+        /// A duplicate-conversion drop: the doll id with no item_num and ext_items carrying her Neural Archive.
+        /// Phase 573 — a draw whose drop list ends on one of these leaves that doll "Not Obtained" (client state).
+        /// </summary>
+        private static bool IsConversionDrop(UserDropCache drop) =>
+            drop.ItemNum == 0 && drop.ExtItems.Count > 0;
 
         private GunEntity? GrantDoll(uint uid, uint itemId, List<GunData> allDolls, HashSet<uint> owned)
         {
