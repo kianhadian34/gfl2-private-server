@@ -1,8 +1,9 @@
 # The Crew Deck — the player avatar
 
-**Status: default fixed in 0.1.38 (P581) — in-game verification pending.** Entering the Crew Deck now spawns
-the **Commander** (`MPFFENCOPFP` 0) instead of Basti `1071`. The `Switch` / `ClotheChange` handlers remain
-echo-only: nothing is stored per account yet.
+**Status: default fixed in 0.1.38 (P581), verified in game 2026-12-29 — but a 0.1.38 user report says the Crew
+Deck is now unusable: all the bottom buttons do nothing and there is no way back to the main menu (Report 2
+below, OPEN).** Entering the Crew Deck spawns the **Commander** (`MPFFENCOPFP` 0) instead of Basti `1071`. The
+`Switch` / `ClotheChange` handlers remain echo-only: nothing is stored per account yet.
 
 ## The report (Phase 580)
 
@@ -65,3 +66,40 @@ was theirs.
 - `LobbyCharacter*` (29115+) — the Crew Deck's NPC / story characters (story flags, favourite-gun bookkeeping),
   not the player avatar.
 - `CS_GetLobbyMeilingConfig` (answers `{402, 403, 404, 405}`) — Mayling's config, a different thing.
+
+
+## Report 2 — 0.1.38: Crew Deck buttons dead, cannot exit to the main menu (user, 2026-12-30 20:17) — OPEN
+
+Discord, user **ZHIEND**, 8:17 PM, with two screenshots of the Crew Deck UI (the bottom button row, key caps
+F1–F4 visible, a "Content updated" tooltip):
+
+> In crew deck, now all these buttons doesn't work, you literally cannot exit to the main menu after entered
+> crew deck
+
+Nothing in the operator's own 18:05–19:19 session log shows the client even sending the deck's own traffic
+(`CS_LobbyAvatarInfo` 29185 never appeared in that run), so there is no server-side trace of the report yet —
+the next session has to reproduce it on a fresh 0.1.38 install and read the logs.
+
+**Suspects, in order (everything that changed in 0.1.38 that touches the lobby path):**
+
+1. **P581 — `SC_LobbyAvatarInfo` now answers `MPFFENCOPFP = 0` (the Commander) with `OCCAHBFCHNP = 1002`.**
+   The reply is the only Crew Deck message 0.1.38 changed. `0` is absent on the wire (the shape the client
+   itself sends for the Commander), `1002` is `LobbyCommanderClothesData` 1003. Fast differential test: flip
+   `LobbyHandler.HandleLobbyAvatarInfo` back to `MPFFENCOPFP = 1071` (or run the 0.1.37 server against the same
+   client) — if the buttons come back, this is it.
+2. **P594 — `steam_api64.dll` `SteamAPI_RestartAppIfNecessary` patched to `xor eax,eax; ret`** in the chosen
+   game folder (installer + Launch game). The Steam SDK now stays in the launcher-started process; if Steam
+   initialisation / callbacks behave differently for a Steam build, the deck's Steam-facing UI could stall.
+   Differential test: restore `steam_api64.dll.bak-restart-bypass` in the game folder.
+3. Not suspects: P592 (weapon banner rate), P593 (banner windows), P585/P586 (installer only), P587–P591
+   (Storeroom keys).
+
+**First steps for the next session:**
+- Install the published `ElmoSimulator-0.1.38.zip` fresh over a Steam `3.0.5388` client (or the standalone
+  `3.0.5400`), log in, enter the Crew Deck from the main menu, try the buttons / the exit.
+- Read `Server\logs\server.log`: do the button presses send anything (and is it a message with no handler —
+  `PacketDispatcher` logs `Handler … was called for … but is not implemented` / `No handler for …`)?
+- `python tools/ntrlog/ntrlog.py exceptions <Player.log>` on the user-side client log — look for the
+  `Key already exists in map` / `Curl error 52: Empty reply from server` signatures the operator's 19:09 log
+  carried (×19 and ×14) and any `NullReferenceException` in the lobby UI handlers.
+- Compare against 0.1.37 (same account, same client) — the report says "now", i.e. it worked before 0.1.38.

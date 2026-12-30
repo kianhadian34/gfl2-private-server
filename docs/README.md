@@ -40,7 +40,7 @@ Consequences:
 | **work on Combat and deployment — stage messages, the camp unit, battle stats** | **[`handoff-combat-and-deployment.md`](handoff-combat-and-deployment.md) — read this first: one page, the verified stat formula, the code map, the open items in order, and the traps.** Then [`Combat-and-deployment.md`](Combat-and-deployment.md) for the message loop, the 3.0 camp record field by field, and the deployment screen's client-side rules |
 | **work on the Refitting Room — dolls, weapons, attachments, keys, the Pattern Remoulder** | [`refitting-room.md`](refitting-room.md) — the panel-by-panel inventory: what is implemented, what is only canned, which message ids are missing (they hang the client), and **§1.1: why the doll rail goes blank** (one unresolvable costume aborts the whole grid, 4-5 fps, `Combat Start` greyed) |
 | **work on the Dormitory — rooms, poses, outfits, affinity** | [`dorm.md`](dorm.md) — the dorm hub: the six routed messages, the pose gate (**closed in game, P373**), the displayed doll, room skins, and affinity → [`affinity.md`](affinity.md) |
-| **work on the Crew Deck — the walkable lobby, the player avatar (Commander / P-key doll switch), commander clothes** | [`crew-deck.md`](crew-deck.md) — the message family (29185–29261), the Commander default (`MPFFENCOPFP` 0, 0.1.38), the outfit `1002` reply, and what the client sent on P / outfit change |
+| **work on the Crew Deck — the walkable lobby, the player avatar (Commander / P-key doll switch), commander clothes** | [`crew-deck.md`](crew-deck.md) — the message family (29185–29261), the Commander default (`MPFFENCOPFP` 0, 0.1.38), the outfit `1002` reply, what the client sent on P / outfit change, and **§Report 2 (open): a 0.1.38 user says every Crew Deck button is dead and the main menu is unreachable** |
 | **work on gacha banners — windows, reruns, the Procurement rail, or the pull reply** | [`gacha-and-banners.md`](gacha-and-banners.md) — the client's banner table, what the server names, the window patch and the dedupe (**verified in game, P379**), and **§7: the rules of the pull reply** (drops before roster, one `SC_NewGun` per granted doll, no hardcoded ids, send after filling, conversion before acquisition, `SC_NewGun` for every converted doll after the drops, archives stop at V6 — 180) |
 | **work on universal key evolution — Common Key stat arrays, levels, `locked`** | [`key-evolution.md`](key-evolution.md) — the evolve page end to end: the three rows, `11191`, the three 16-bit state words, and the store-and-echo rule (**works in game, P377**) |
 | **work on Common Key Topologization ("Topologize") — duplicating a gold Common Key with Topological Components** | [`common-key-topologization.md`](common-key-topologization.md) — the Iliad 2026-11-18 feature: the cost table, the currency item 91075, what is wired and the still-unknown request id (P587) |
@@ -99,9 +99,9 @@ line numbers; this table is a copy of its summary:**
 | [`audit/03-phases-100-149.md`](audit/03-phases-100-149.md) | 100–149 | 42 |
 | [`audit/04-phases-150-199.md`](audit/04-phases-150-199.md) | 150–199 | 23 |
 | [`audit/05-phases-200-240.md`](audit/05-phases-200-240.md) | 200–240 | 24 |
-| [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md) | **241–594** | **340** |
+| [`audit/06-phases-241-332.md`](audit/06-phases-241-332.md) | **241–595** | **341** |
 
-Total **514 chapters** (recounted 2026-12-10 at Phase 542; the file kept growing past its original 300 ceiling, hence the
+Total **515 chapters** (recounted 2026-12-10 at Phase 542; the file kept growing past its original 300 ceiling, hence the
 name).
 
 The split was verified lossless — 15,855 non-blank lines, 0 missing, 0 extra, original order preserved.
