@@ -1,9 +1,11 @@
 # Common Key Topologization ("Topologize")
 
-**Status:** investigation open. The currency is granted (P587). The **request is not in the repo proto** —
-`GF2_deobfuscated.proto` was dumped 2026-11-17, one day before the 2026-11-18 Iliad update that shipped the
-feature — so the message id still has to come from one click of the in-game Topologize button (the server log prints
-the raw msg id and the payload hex of every received packet, and `No handler for <id>` for an id it does not know).
+**Status:** the request is **`CS_PublicTalentItemTopologize` = 11130** (reply 11131) — read off the server log when
+the first click crashed the connection: `Unable to resolve proto class for raw msg id 11130 (None)` (P588). The pair
+sits in the gap the pre-Iliad proto dump (2026-11-17) left between 11129 and 11135; the proto + `MsgId` now carry
+it and `PublicTalentHandler.HandlePublicTalentItemTopologize` is a **probe**: it logs the raw request hex and echoes
+the id. The real fields, the reply the client accepts, and the state (count, duplicate instances, charge) are next.
+An unresolvable frame is now skipped with a warning instead of killing the connection (`Connection.Run`, P588).
 
 ## What the feature is (retail, Iliad update 2026-11-18)
 

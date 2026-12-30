@@ -1,5 +1,6 @@
 using ElmoSimulator.Common.Networking;
 using ElmoSimulator.Common.Proto;
+using Google.Protobuf;
 using ElmoSimulator.Common.Protocol;
 using ElmoSimulator.Common.Table;
 using ElmoSimulator.Database.Core;
@@ -264,6 +265,29 @@ namespace ElmoSimulator.GameServer.Handlers
                 NLHNEDAJMAD = request.NLHNEDAJMAD,
                 Locked = request.Locked,
             });
+        }
+
+        /// <summary>
+        /// Common Key Topologization — `CS_PublicTalentItemTopologize` (**11130**) → 11131 (P588).
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// **Probe round (P588).** The pair sits in the 11130–11134 gap the pre-Iliad proto dump left empty; the id
+        /// came from the server log (`Unable to resolve proto class for raw msg id 11130`, 09:00:28) — the client
+        /// sent it on the first Topologize click and the unparsed frame killed that TCP connection. The request
+        /// message here is a guess (`uint64 id = 1`); anything else the client sent stays in the unknown fields
+        /// and is logged as hex. This handler only records the request and echoes it so the spinner ends.
+        /// </para>
+        /// </remarks>
+        public override void HandlePublicTalentItemTopologize(CS_PublicTalentItemTopologize request, Connection connection)
+        {
+            if (connection.Account is null) return;
+
+            Serilog.Log.Information(
+                "PublicTalentItemTopologize: uid {Uid} id {Id} hex {Hex}",
+                connection.Account.Uid, request.Id, Convert.ToHexString(request.ToByteArray()));
+
+            connection.Send(new SC_PublicTalentItemTopologize { Id = request.Id });
         }
     }
 }

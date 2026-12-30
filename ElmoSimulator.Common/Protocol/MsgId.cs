@@ -555,6 +555,10 @@ namespace ElmoSimulator.Common.Protocol
         MsgScGunTransform,
         MsgCsGunSelected = 11128,
         MsgScGunSelected,
+        // P588: Common Key Topologization (Iliad, 3.0.5388) — the pair the client used on the first
+        // Topologize click (11130), in the gap the pre-Iliad proto dump left empty (11130-11134).
+        MsgCsPublicTalentItemTopologize = 11130,
+        MsgScPublicTalentItemTopologize,
         MsgCsResource = 11200,
         MsgScResource,
         MsgScResourceUpdate,

@@ -89,7 +89,21 @@ namespace ElmoSimulator.Common.Networking
                         }
                     }
 
-                    MainMessage? mainMessage = PacketFramer.Read(_stream);
+                    MainMessage? mainMessage;
+                    try
+                    {
+                        mainMessage = PacketFramer.Read(_stream);
+                    }
+                    catch (InvalidOperationException ex) when (ex.Message.Contains("Unable to resolve proto class"))
+                    {
+                        // P588: a message id the generated proto does not know (a new patch's message, like
+                        // Topologize's 11130 before it was added) used to kill this whole connection on a
+                        // single click. The frame has already been consumed, so the stream is still aligned:
+                        // log it and keep reading.
+                        logger.LogWarning("Skipping a frame the proto cannot resolve: {Message}", ex.Message);
+                        continue;
+                    }
+
                     if (mainMessage is null)
                     {
                         logger.LogInformation("{Id} framing returned null (no complete message)", Id);
