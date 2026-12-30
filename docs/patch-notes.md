@@ -81,5 +81,3 @@ Covers everything since 0.1.37.
 - Common Key Topologization: a duplicate's evolution is not separate yet (the evolution state is stored per
   key id, so evolving a copy would edit the base key's word), and the "same doll cannot wear the base and a
   duplicate at once" rule is not enforced on install yet.
-- A game copy on an HDD loads dolls/weapons noticeably slower — the 11,421 asset bundles are
-  disk I/O; that is disk speed, not the server.
