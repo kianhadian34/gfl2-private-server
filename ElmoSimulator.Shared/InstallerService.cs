@@ -1854,6 +1854,15 @@ public sealed class InstallerService
             if (!pgOk) return new StepResult(false, pgMessage);
         }
 
+        // P593: the Procurement rail is drawn from the client's own gacha table, and a client update writes
+        // retail windows back into it — the rail collapses to the handful live at the clock pin. Re-extend
+        // them on every start; idempotent, the same pass the wizard already runs at install (P551).
+        if (LoadLastFolder() is { Length: > 0 } gameFolder && Directory.Exists(gameFolder))
+        {
+            StepResult banners = RefreshBanners(gameFolder, log);
+            if (!banners.Ok) log($"banners: {banners.Message}");
+        }
+
         string script = Path.Combine(InstallRoot, "run-server.cmd");
         if (!File.Exists(script)) return new StepResult(false, "run-server.cmd is missing");
 
@@ -1887,6 +1896,13 @@ public sealed class InstallerService
 
         if (RunningFrom("launcher", game.Path))
             return new StepResult(false, "the patcher is already starting the game");
+
+        // P593: same re-extend at launch — the client may have been updated since the server last started.
+        if (Directory.Exists(game.Path))
+        {
+            StepResult banners = RefreshBanners(game.Path, log);
+            if (!banners.Ok) log($"banners: {banners.Message}");
+        }
 
         Process.Start(new ProcessStartInfo
         {

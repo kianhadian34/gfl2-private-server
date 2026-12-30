@@ -47,6 +47,10 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
   login (9 999). (P587–P591; verified in game 10:05.)
 - **Weapon banners — higher Elite weapon rate.** Elite (5★) weapons now drop at **25 %** per pull (was the
   retail 0.7 %), matching the boosted character banners. (P592.)
+- **The Procurement rail survives a game update.** The server now re-extends the banner windows in the
+  client's own gacha table at every server start and every game launch (idempotent — it only touches
+  timestamps that fell behind the clock pin), so updating the game no longer empties the banner rail.
+  (P593.)
 
 ### Internal (not part of the release body)
 
