@@ -117,8 +117,13 @@ namespace ElmoSimulator.GameServer.Services
 
         // ================= weapon banners ("Military Upgrade", GachaData f4 == 4) =================
 
-        /// <summary>Base chance of an Elite weapon per access, from the banner's own disclosure.</summary>
-        public const double WeaponEliteRate = 0.007;
+        /// <summary>
+        /// Base chance of an Elite weapon per access. Retail discloses 0.7 % (and a 7 % Standard line);
+        /// this server runs **25 %** on every weapon banner at the account owner's request (P592) — the
+        /// weapon-side counterpart of <see cref="EliteRate"/>'s 20 %. The ramp from 50 to the 70 cap and
+        /// the every-10th floor still apply on top; Elite + Standard = 32 %, retired absorbs the rest.
+        /// </summary>
+        public const double WeaponEliteRate = 0.25;
 
         /// <summary>Base chance of a Standard weapon per access — the 7 % line on the same screen.</summary>
         public const double WeaponStandardRate = 0.07;

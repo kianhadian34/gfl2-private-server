@@ -220,3 +220,23 @@ at the 2027-02-01 pin (107 character/standard, 103 weapon, 2 type-5, one type-1,
 - Dolls in **no served-banner pool at all**: `1040` Papasha, `1041` Lotta, `1061` Balthilde, `1075`
   NemesisGnosis, `1081` Eagletta, `1082` Cecilia (reachable only through `ELMO_SECOND_UP`), `1083` Agent, `1084`
   ColphneDoppelgaenger. Pool union over all served banners = 59 of the 67 GunData dolls.
+
+
+## 10. Rates on this server — owner tuning, not retail
+
+`GachaRules` carries two deliberate deviations (marked `NTR overrides` in source; retail values in brackets):
+
+| constant | retail | this server | applies to |
+|---|---:|---:|---|
+| `EliteRate` | 0.6 % | **20 %** | every doll banner (character type 3, standard type 5) |
+| `WeaponEliteRate` | 0.7 % | **25 %** (P592) | weapon banners (type 4) |
+
+The pity ramps (58→80 character, 50→70 weapon), the every-10th-access rarity floor and the featured shares
+(50 % doll / 75 % weapon) are unchanged and still apply on top. Measured by replaying the cascade (`RollOne`) over
+400 k pulls: weapon banners go from **2.18 % → 25.00 %** Elite per pull (base 0.7 % → 25 %, the ramp almost never
+fires at that base; standard weapon 13.8 %, retired 61.2 %); character banners at 20 % run ~+0.06 pp above base
+because the floor upgrades retired slots.
+
+**The disclosure screen is client data and still prints retail's numbers** (Elite 0.6 % / overall 1.89 %, weapon
+0.7 %). A tuned server contradicts its own banner UI — fixing that means editing the client's `GachaData.bytes` /
+lang tables, a separate decision, never done alongside a rate change.

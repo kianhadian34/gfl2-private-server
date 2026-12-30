@@ -45,6 +45,8 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
   three times) and receive a **Duplicate Common Key** with the duplicate icon, the key's initial stats and
   its own entry; the step count is saved and survives a relog. The Topological Component is granted on
   login (9 999). (P587–P591; verified in game 10:05.)
+- **Weapon banners — higher Elite weapon rate.** Elite (5★) weapons now drop at **25 %** per pull (was the
+  retail 0.7 %), matching the boosted character banners. (P592.)
 
 ### Internal (not part of the release body)
 
