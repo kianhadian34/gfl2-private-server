@@ -37,10 +37,18 @@ namespace ElmoSimulator.GameServer.Handlers
         /// Stock Boost Bars (T1-T7, item 8328-8334) and Analysis Blueprints (8301, the weapon level-up cost).
         /// Counts are deliberately generous - this is a private server, not an economy.
         /// </summary>
+        /// <remarks>
+        /// P587: item <c>91075</c> is the <b>Topological Component</b> — the currency Common Key Topologization
+        /// spends (Iliad, 3.0.5388). `TalentKeyCopyableCostCsData` prices one key's three steps at 18 / 27 / 36
+        /// of it (55 gold Common Keys, 3 steps each), so 9 999 is ~550 topologizations. Granted here so a fresh
+        /// account can use the feature, and the per-item skip below also hands it to every existing account at
+        /// its next login (nothing owns 91075 yet). Same rule as the other starter stacks: absent = grant.
+        /// </remarks>
         private static readonly (uint ItemId, int Count)[] StarterItems =
         [
             (8328, 9999), (8329, 9999), (8330, 9999), (8331, 9999), (8332, 9999), (8333, 9999), (8334, 9999),
             (8301, 50000),
+            (91075, 9999),
         ];
 
         public override void HandleLogin(CS_Login req, Connection connection)
