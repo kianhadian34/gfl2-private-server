@@ -37,6 +37,9 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
   the wizard pinned the server to outdated resource/binary versions; the Steam client dutifully fetched
   the older pack, restarted and was relaunched unpatched through Steam. The wizard now reads the client's
   own `GameConfig.cfg` for the resource and binary versions. (P585.)
+- **Setup wizard no longer crashes when you press Back or re-run it.** The Prerequisites / Install / Finish
+  pages re-added controls that already had a parent and the window died with "Specified element is already
+  the logical child of another element". (P586 — in 0.1.37 too.)
 
 ### Internal (not part of the release body)
 

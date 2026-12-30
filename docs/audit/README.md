@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–585 | 331 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–586 | 332 |
 
-Total: **505 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 331, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **506 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 332, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -551,6 +551,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 583 | Expansion Key tier 2: `CS_GunSpTalentLvUp` (11187) had no handler; `SpTalentKeyData`, `Guns.SpTalentLevel` → field 58, `…909` skill | 19672 |
 | 584 | Documentation: verification write-ups for P581–P583, and `docs/patch-notes.md` — the release-notes ledger (0.1.38 pending, patch day) | 19737 |
 | 585 | Steam installs: version pins read from `GameConfig.cfg` (stale fallback → 2 GB downgrade → Steam handoff) | 19762 |
+| 586 | Steam copy after P585: the SDK's `steam://run/3308670` hand-off is the flow (watch injects); wizard `Release()` fix for back/repair crash | 19824 |
 
 ## 06-phases-241-332.md
 

@@ -497,8 +497,28 @@ public sealed class MainWindow : Window
         status.Text = message;
     }
 
+    /// <summary>
+    /// Release a control that is a field (built once) from the page it was last placed on, so the wizard can
+    /// come back to that page. WPF refuses to add an element that still has a logical parent — "Specified
+    /// element is already the logical child of another element" — which crashed the wizard on Back and on a
+    /// repair re-run (observed 2026-12-30 08:02:47, <c>PrereqPage</c> in the event log).
+    /// </summary>
+    private static void Release(UIElement element)
+    {
+        if (element is FrameworkElement { Parent: Panel parent }) parent.Children.Remove(element);
+    }
+
     private UIElement PrereqPage()
     {
+        foreach (UIElement reused in new UIElement[]
+                 {
+                     hostBox, portBox, userBox, passwordBox, probeResult, portResult,
+                     pgInstallButton, pgProgress, pgInstallStatus,
+                 })
+        {
+            Release(reused);
+        }
+
         var panel = new StackPanel();
         panel.Children.Add(Heading("Prerequisites"));
         panel.Children.Add(Para(
@@ -734,6 +754,9 @@ public sealed class MainWindow : Window
 
     private UIElement InstallPage()
     {
+        foreach (UIElement reused in new UIElement[] { defenderExclusion, defenderNote, installResult, installLog })
+            Release(reused);
+
         var panel = new StackPanel();
         panel.Children.Add(Heading("Install"));
         panel.Children.Add(Para(
@@ -889,6 +912,8 @@ public sealed class MainWindow : Window
 
     private UIElement FinishPage()
     {
+        Release(finishStatus);
+
         var panel = new StackPanel();
         panel.Children.Add(Heading(service.IsInstalled ? "Installed" : "Finish"));
         panel.Children.Add(Para(service.IsInstalled
