@@ -357,7 +357,11 @@ namespace ElmoSimulator.GameServer.Handlers
                 "PublicTalentItemTopologize: uid {Uid} key {Key} step {Count}/{Max} (paid {Price} x {Item}) -> duplicate {Dup}",
                 uid, keyId, done + 1, max, price, cost.ItemId, duplicateId);
 
-            connection.Send(new SC_PublicTalentItemTopologize { Id = instanceId });
+            // P590: the reply's `id` is the NEW duplicate's uid, not the request's — the client creates its
+            // duplicate tile ("Duplicate Common Key" badge) from this id and the SC_NewPublicTalentSkillItem below
+            // fills that same tile. Echoing the base id (P588/P589) left the badged tile data-less and the pushed
+            // item landed beside it as a plain extra copy (Own 3, one of them corrupt).
+            connection.Send(new SC_PublicTalentItemTopologize { Id = duplicateId });
 
             connection.Send(new SC_NewPublicTalentSkillItem
             {

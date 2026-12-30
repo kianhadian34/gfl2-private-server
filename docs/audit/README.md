@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–589 | 335 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–590 | 336 |
 
-Total: **509 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 335, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **510 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 336, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -555,6 +555,7 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 587 | Common Key Topologization: Topological Component = item 91075 granted at login (`StarterItems`), cost table `TalentKeyCopyableCostCsData` (55 keys, max 3, [18,27,36]); request missing from the pre-Iliad proto | 19884 |
 | 588 | Topologize found: `CS_PublicTalentItemTopologize` 11130 (proto gap 11129→11135); probe handler + unknown-frame skip in Connection.Run | 19936 |
 | 589 | Topologize wired: charge 91075 (18/27/36), `PublicTalentKeys.TopologizeCount` + `TalentKeyClaims.DuplicateId`, duplicate entries in `Build`, `SC_NewPublicTalentSkillItem` push | 19976 |
+| 590 | Topologize reply: `SC_PublicTalentItemTopologize.id` is the NEW duplicate uid (was the base echo → badged data-less tile) | 20020 |
 
 ## 06-phases-241-332.md
 

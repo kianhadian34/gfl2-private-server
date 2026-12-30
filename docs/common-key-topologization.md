@@ -49,6 +49,9 @@ Brilliant Medal / Holmgang). `TalentKeyData` rows carry fields past the proto's 
 - **Why the first reply was data-less:** the P588 probe only echoed the id; the client drew the second tile
   ("Own 2", duplicate badge, "Topologized 1/3") but with no `PublicSkillItem` behind it — the panel says
   "No information". The real reply announces the new instance with 11114.
+- **P590:** the `id` of `SC_PublicTalentItemTopologize` is the **new duplicate's uid**, not the request's — the
+  client builds its badged "Duplicate Common Key" tile from that id, and the `SC_NewPublicTalentSkillItem` with
+  the same uid fills it. Echoing the base uid produced the badged empty tile plus a separate plain copy (Own 3).
 
 ## Next step
 
