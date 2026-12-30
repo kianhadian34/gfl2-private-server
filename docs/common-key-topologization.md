@@ -52,6 +52,11 @@ Brilliant Medal / Holmgang). `TalentKeyData` rows carry fields past the proto's 
 - **P590:** the `id` of `SC_PublicTalentItemTopologize` is the **new duplicate's uid**, not the request's — the
   client builds its badged "Duplicate Common Key" tile from that id, and the `SC_NewPublicTalentSkillItem` with
   the same uid fills it. Echoing the base uid produced the badged empty tile plus a separate plain copy (Own 3).
+- **P591 (corrects P590):** putting the new uid in field 1 made the CLIENT throw — `NullReferenceException` at
+  `DDJCLFKCBBH.EILNFIAGFFI(UInt64, UInt64)` ← `NLCEGLFAEGH(AJLHOCABFIP)` (the handler looks the id up among the keys
+  it holds). Field 1 stays the request's key; the client handler reads a **second ulong**, so the new duplicate's uid
+  goes in **field 2 (`new_id`)**: `SC_PublicTalentItemTopologize { id = request.Id, new_id = duplicateId }`, and the
+  11114 push is dropped. Field 2 = 0 (P588/P589) is why the badged tile had no identity.
 
 ## Next step
 

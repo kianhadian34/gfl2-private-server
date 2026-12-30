@@ -357,23 +357,11 @@ namespace ElmoSimulator.GameServer.Handlers
                 "PublicTalentItemTopologize: uid {Uid} key {Key} step {Count}/{Max} (paid {Price} x {Item}) -> duplicate {Dup}",
                 uid, keyId, done + 1, max, price, cost.ItemId, duplicateId);
 
-            // P590: the reply's `id` is the NEW duplicate's uid, not the request's — the client creates its
-            // duplicate tile ("Duplicate Common Key" badge) from this id and the SC_NewPublicTalentSkillItem below
-            // fills that same tile. Echoing the base id (P588/P589) left the badged tile data-less and the pushed
-            // item landed beside it as a plain extra copy (Own 3, one of them corrupt).
-            connection.Send(new SC_PublicTalentItemTopologize { Id = duplicateId });
-
-            connection.Send(new SC_NewPublicTalentSkillItem
-            {
-                PublicSkillItem = new PublicSkillItem
-                {
-                    Id = duplicateId,
-                    StcId = keyId,
-                    GunId = 0,
-                    Locked = 0,
-                    MDFIDAFPBJN = false,
-                },
-            });
+            // P591: `id` must be the key the client ALREADY knows (the request's — the P590 attempt put the new
+            // duplicate's uid there and the client's own handler threw NullReferenceException looking it up).
+            // The new duplicate's uid rides in field 2 (`new_id`): the client builds the badged duplicate record
+            // from it (field 2 = 0 in P588/P589 is why that tile had no identity → "No information").
+            connection.Send(new SC_PublicTalentItemTopologize { Id = request.Id, NewId = duplicateId });
 
             if (price > 0)
             {
