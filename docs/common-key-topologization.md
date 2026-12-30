@@ -1,11 +1,10 @@
 # Common Key Topologization ("Topologize")
 
-**Status:** the request is **`CS_PublicTalentItemTopologize` = 11130** (reply 11131) — read off the server log when
-the first click crashed the connection: `Unable to resolve proto class for raw msg id 11130 (None)` (P588). The pair
-sits in the gap the pre-Iliad proto dump (2026-11-17) left between 11129 and 11135; the proto + `MsgId` now carry
-it and `PublicTalentHandler.HandlePublicTalentItemTopologize` is a **probe**: it logs the raw request hex and echoes
-the id. The real fields, the reply the client accepts, and the state (count, duplicate instances, charge) are next.
-An unresolvable frame is now skipped with a warning instead of killing the connection (`Connection.Run`, P588).
+**Status:** **works, verified in game (2026-12-30 10:05, P589–P591)** — see Status below. The request is
+**`CS_PublicTalentItemTopologize` = 11130** `{ id = the key's instance uid }`, the reply **11131**
+`{ id = request.Id, new_id = the new duplicate's uid }`; the pair sits in the gap the pre-Iliad proto dump (2026-11-17)
+left between 11129 and 11135. An unresolvable frame is now skipped with a warning instead of killing the connection
+(`Connection.Run`, P588).
 
 ## What the feature is (retail, Iliad update 2026-11-18)
 
@@ -58,9 +57,14 @@ Brilliant Medal / Holmgang). `TalentKeyData` rows carry fields past the proto's 
   goes in **field 2 (`new_id`)**: `SC_PublicTalentItemTopologize { id = request.Id, new_id = duplicateId }`, and the
   11114 push is dropped. Field 2 = 0 (P588/P589) is why the badged tile had no identity.
 
-## Next step
+## Status
 
-Relog, Topologize once on Ullrid's gold Common Key (`901037`) — the copy should now open with its data — and check the
-state survives a relog. Still open: per-duplicate evolution words (the state store is keyed by key id), the "same doll
-cannot wear base + duplicate" rule on install (`CS_GunPublicTalentSkillItemBelong2`), and the 11132–11134 ids the gap
+**Verified in game 2026-12-30 10:05** — three Topologizations on Ullrid's `901037`: 18 + 27 + 36 = 81 Topological
+Components spent (9 999 → 9 918), "Universal Key: Skill — Own 4" (base + three copies), every copy carries the
+**Duplicate Common Key** badge and the full panel data; the panel on a copy shows only "Proceed to Evolution" at 3/3.
+The reply is `SC_PublicTalentItemTopologize { id = request.Id, new_id = duplicate uid }` (field 1 must be a key the
+client already holds; the new uid goes in field 2). Still open: per-duplicate evolution words (the state store is keyed
+by key id, so `Proceed to Evolution` on a copy would write the base's), the "same doll cannot wear base + duplicate"
+rule on install (`CS_GunPublicTalentSkillItemBelong2`), whether the badge survives a relog (the `Build` duplicates
+carry no flag yet — if the badge is lost it is likely `PublicSkillItem.MDFIDAFPBJN`), and the 11132–11134 ids the gap
 may still hide.

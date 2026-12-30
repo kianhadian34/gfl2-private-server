@@ -40,6 +40,11 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
 - **Setup wizard no longer crashes when you press Back or re-run it.** The Prerequisites / Install / Finish
   pages re-added controls that already had a parent and the window died with "Specified element is already
   the logical child of another element". (P586 — in 0.1.37 too.)
+- **Common Key Topologization (the Iliad feature) now works.** In Storeroom → Key / Refitting Room → Key
+  Regulation, **Topologize** a gold Common Key to spend **Topological Components** (18 / 27 / 36, up to
+  three times) and receive a **Duplicate Common Key** with the duplicate icon, the key's initial stats and
+  its own entry; the step count is saved and survives a relog. The Topological Component is granted on
+  login (9 999). (P587–P591; verified in game 10:05.)
 
 ### Internal (not part of the release body)
 
