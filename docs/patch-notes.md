@@ -16,9 +16,9 @@ Publishing: rebuild `dist\ElmoSimulator-<ver>` (`scripts/build-release.ps1`, the
 `handoff-release.md` §2), update the hashes in that document, then `gh release create v<ver> … --notes-file`
 with this section's body.
 
-## 0.1.38 — pending (patch day, Thursday) — NOT published
+## 0.1.38 — published 2026-12-30 (tag `v0.1.38` · `dist\ElmoSimulator-0.1.38.zip`, 383,148,908 B)
 
-Nothing here is on GitHub yet; the release waits for the patch-day window. Covers everything since 0.1.37.
+Covers everything since 0.1.37.
 
 ### Fixed
 
@@ -51,15 +51,26 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
   client's own gacha table at every server start and every game launch (idempotent — it only touches
   timestamps that fell behind the clock pin), so updating the game no longer empties the banner rail.
   (P593.)
+- **Steam copies stay where you launched them — no more Steam hand-off.** Starting the game from the panel
+  handed the session to Steam: the Haoplay SDK asks Steam to restart the game, the client quits and Steam
+  opens its registered install instead — and if the patcher missed that second window, the session went to
+  the official servers. The installer now turns the SDK's Steam restart off in the game folder you chose,
+  so a Steam install runs from there and logs into this server. (P594.)
 
 ### Internal (not part of the release body)
 
-- EF migration `20261229181010_AddGunSpTalentLevel`: adds `Guns.SpTalentLevel` and drops the stale
-  `DEFAULT 120` on `Guns.Exp`. The server applies it on its first start after the upgrade.
-- `dist\ElmoSimulator-0.1.38` is still the 0.1.38 build made at P581 — rebuild and re-zip it with P581–P583
-  before publishing; its hashes in `handoff-release.md` must be refreshed.
-- Until then the fixes live only in the Desktop test copy (`Desktop\ElmoSimulator-0.1.38\Server\`:
-  `ElmoSimulator.GameServer.dll 0030569c…` + `ElmoSimulator.Database.dll 5e6ce496…`).
+- EF migrations applied on the first server start after the upgrade: `20261229181010_AddGunSpTalentLevel`
+  (`Guns.SpTalentLevel`; drops the stale `DEFAULT 120` on `Guns.Exp`) and
+  `20261230055148_AddPublicTalentKeyTopologizeCount` (`PublicTalentKeys.TopologizeCount`).
+- `steam_api64.dll` in the chosen game folder: export `SteamAPI_RestartAppIfNecessary` patched to
+  `xor eax,eax; ret` (original kept as `steam_api64.dll.bak-restart-bypass`); applied by the wizard install
+  and ensured by every "Launch game".
+- Patcher payload: `launcher.exe` rebuilt (same injector; the watch now logs its decisions to
+  `%LOCALAPPDATA%\ElmoSimulator\launcher.log`); `goon.dll` unchanged.
+- Artifact: `dist\ElmoSimulator-0.1.38\` 539 MB → `ElmoSimulator-0.1.38.zip` 383,148,908 B (382 entries,
+  `ElmoSimulator-0.1.38/` prefix); `ElmoSimulator.exe` 162,483,831 B `sha256 c79968c85207b056…`;
+  `Server\ElmoSimulator.GameServer.dll` `cc3d575a…`, `ElmoSimulator.Database.dll` `b0073355…` carry
+  P581–P594; tables still 1229935.
 
 ### Known not-changed (avoid support questions)
 
@@ -67,3 +78,8 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
   for the default again on every entry.
 - Expansion Key Tier 2: the tier-2 battle skill (`…909`) is wired from the tables but has not been seen in a
   battle yet (no battle was run with the key installed after the tier unlocked).
+- Common Key Topologization: a duplicate's evolution is not separate yet (the evolution state is stored per
+  key id, so evolving a copy would edit the base key's word), and the "same doll cannot wear the base and a
+  duplicate at once" rule is not enforced on install yet.
+- A game copy on an HDD loads dolls/weapons noticeably slower — the 11,421 asset bundles are
+  disk I/O; that is disk speed, not the server.
