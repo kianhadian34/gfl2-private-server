@@ -33,6 +33,10 @@ Nothing here is on GitHub yet; the release waits for the patch-day window. Cover
   their expansion key; Activate Node on Tier 2 used to spin forever. It now charges 1 × Basic Info Core +
   10,000 Sardis Gold, unlocks the upgraded key effect and is saved.
   (P583, `d5ed99e`; verified in game 21:59.)
+- **Steam installs no longer download an old 2 GB pack and jump to Steam.** With no launcher `config.ini`
+  the wizard pinned the server to outdated resource/binary versions; the Steam client dutifully fetched
+  the older pack, restarted and was relaunched unpatched through Steam. The wizard now reads the client's
+  own `GameConfig.cfg` for the resource and binary versions. (P585.)
 
 ### Internal (not part of the release body)
 

@@ -1549,7 +1549,8 @@ public sealed class InstallerService
         string CodeResSource,
         string StcSource,
         string ResSource,
-        string Region = "");
+        string Region = "",
+        string BinaryVersion = "");
 
     /// <summary>Reads the four version pins a client folder can answer for itself, with the source of each.</summary>
     public static ClientFacts ReadClientFacts(string gameFolder, string fallbackVersion = "3.0.5400")
@@ -1599,6 +1600,31 @@ public sealed class InstallerService
             resSource = "config.ini f_r_ab_v";
         }
 
+        // P585: a Steam install has no launcher `config.ini` — Steam owns the version — so both the resource and
+        // the binary pin fell to the build-profile constants, which are OLDER than the Steam client. Steam's own
+        // `GameConfig.cfg` reads CodeResVersion 3.0.5388.0.15706 / CacheResVersion 3.0.5388.0.30356 /
+        // DownlodBinaryData 3.0.5388.3440, while the fallback advertised 3.0.5388.15383.29764 / 3.0.5388.3378:
+        // the client obeyed, downloaded that 2 GB resource pack from the CDN, and after the restart handed
+        // itself to Steam (the version gate) — so the game left the patched copy. Read the game's own
+        // `GameConfig.cfg` (`key:value` lines) before falling back to the profile constants.
+        Dictionary<string, string> gameConfig = ReadGameConfig(Path.Combine(data, "GameConfig.cfg"));
+
+        if (res.Length == 0
+            && gameConfig.TryGetValue("CodeResVersion", out string? configCodeRes)
+            && gameConfig.TryGetValue("CacheResVersion", out string? configCacheRes))
+        {
+            // `3.0.5388.0.15706` + `3.0.5388.0.30356` -> `3.0.5388.15706.30356` (the shape the launcher's
+            // config.ini names in `f_r_ab_v` and the official client_res_v1 reports).
+            string[] codeParts = configCodeRes.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            string[] cacheParts = configCacheRes.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            if (codeParts.Length >= 4 && cacheParts.Length >= 4)
+            {
+                res = $"{codeParts[0]}.{codeParts[1]}.{codeParts[2]}.{codeParts[^1]}.{cacheParts[^1]}";
+                resSource = "GameConfig.cfg CodeResVersion/CacheResVersion";
+            }
+        }
+
+        string binary = gameConfig.GetValueOrDefault("DownlodBinaryData", "");
         if (res.Length == 0) resSource = "none";
 
         if (codeRes.Length == 0) codeRes = client;
@@ -1607,10 +1633,10 @@ public sealed class InstallerService
         // says `us`/nothing). The client renders the gacha table of THAT region folder, so the server has to
         // read the same one — it used to prefer `us` for every publisher.
         // P558: the launcher's `server_region` is a download region, not the game's server — the Haoplay
-        // launcher says `asia` while GameConfig.cfg selects `intl`, and there is no `Tablesia` folder at all
+        // launcher says `asia` while GameConfig.cfg selects `intl`, and there is no `Tablesia` folder at all
         // (only intl, jp, kr, tw, us, vn). The game's own choice is SelectedServerName; read that first and keep
         // the ini value only as a fallback.
-        string region = ReadSelectedServer(Path.Combine(data, "GameConfig.cfg"));
+        string region = gameConfig.GetValueOrDefault("SelectedServerName", "");
         if (region.Length == 0) region = ini.GetValueOrDefault("server_region", "");
 
         return new ClientFacts(
@@ -1622,21 +1648,33 @@ public sealed class InstallerService
             codeResDir.Length > 0 && Directory.Exists(codeResDir) ? "ClientRes_Windows folder" : "client version",
             stc.Length > 0 ? @"Table\version.txt" : "none",
             resSource,
-            region);
+            region,
+            binary);
     }
 
-    /// <summary>Reads <c>SelectedServerName:</c> from <c>LocalCache\Data\GameConfig.cfg</c>, or "".</summary>
-    private static string ReadSelectedServer(string path)
+    /// <summary>
+    /// Reads the client's own <c>LocalCache\Data\GameConfig.cfg</c> — its <c>key:value</c> lines
+    /// (<c>SelectedServerName</c>, <c>CodeResVersion</c>, <c>CacheResVersion</c>, <c>DownlodBinaryData</c>, …),
+    /// or an empty map. P585: the Steam client has no launcher <c>config.ini</c>, so this file is the only
+    /// place its real resource and binary versions can be read from.
+    /// </summary>
+    private static Dictionary<string, string> ReadGameConfig(string path)
     {
+        Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
+
         try
         {
-            if (!File.Exists(path)) return "";
+            if (!File.Exists(path)) return values;
+
             foreach (string line in File.ReadLines(path))
             {
-                int colon = line.IndexOf(':');
+                string trimmed = line.Trim();
+                if (trimmed.Length == 0 || trimmed.StartsWith('[') || trimmed.StartsWith('#')) continue;
+
+                int colon = trimmed.IndexOf(':');
                 if (colon <= 0) continue;
-                if (!line[..colon].Trim().Equals("SelectedServerName", StringComparison.OrdinalIgnoreCase)) continue;
-                return line[(colon + 1)..].Trim();
+
+                values[trimmed[..colon].Trim()] = trimmed[(colon + 1)..].Trim();
             }
         }
         catch
@@ -1644,7 +1682,7 @@ public sealed class InstallerService
             // An unreadable config is "no answer", which every caller falls back from.
         }
 
-        return "";
+        return values;
     }
 
     private static string ReadTrimmed(string path)
@@ -1707,6 +1745,11 @@ public sealed class InstallerService
         string stcVersion = facts.StcVersion.Length > 0 ? facts.StcVersion : "1229935";
         string stcSource = facts.StcVersion.Length > 0 ? facts.StcSource : "build profile (Table\\version.txt unreadable)";
 
+        // P585: the client's own binary version (`GameConfig.cfg`'s `DownlodBinaryData`) when it has one —
+        // the `.3378` constant is older than the Steam client's `3.0.5388.3440` and the mismatch is what sent
+        // the game to Steam after the resource pack it had just downloaded.
+        string binaryVersion = facts.BinaryVersion;
+
         var env = new List<string>
         {
             "set \"HTTPS_PROXY=\"",
@@ -1717,7 +1760,9 @@ public sealed class InstallerService
             $"set ELMO_STC_VERSION={stcVersion}",
             $"set ELMO_CODE_RES_VERSION={facts.CodeResVersion}",
             $"set ELMO_RES_VERSION={resVersion}",
-            $"set ELMO_BINARY_VERSION={facts.GameClientVersion}.3378",
+            // P585: the client's own DownlodBinaryData when its GameConfig.cfg carries one (Steam 3.0.5388
+            // reads 3.0.5388.3440; the constant .3378 is older and sends the client to Steam).
+            $"set ELMO_BINARY_VERSION={(binaryVersion.Length > 0 ? binaryVersion : $"{facts.GameClientVersion}.3378")}",
         };
 
         // Must-update thresholds stay per family: 0 means "no update required", which HaoPlay needs outright
@@ -1743,7 +1788,8 @@ public sealed class InstallerService
         }
 
         log($"client {facts.GameClientVersion} ({facts.ClientSource}) · code-res {facts.CodeResVersion} " +
-            $"({facts.CodeResSource}) · tables {stcVersion} ({stcSource}) · resources {resVersion} ({resSource})");
+            $"({facts.CodeResSource}) · tables {stcVersion} ({stcSource}) · resources {resVersion} ({resSource})" +
+            $" · binary {(binaryVersion.Length > 0 ? binaryVersion : $"{facts.GameClientVersion}.3378 (constant)")}");
         env.Add("set ELMO_RES_CDN=https://gf2-us-cdn.sunborngame.com/prod");
         env.Add("set ELMO_RES_OSS=https://gf2-us-cdn.sunborngame.com/prod");
 
