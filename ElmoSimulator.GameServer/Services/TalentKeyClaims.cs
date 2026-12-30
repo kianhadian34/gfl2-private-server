@@ -225,6 +225,14 @@ namespace ElmoSimulator.GameServer.Services
             high | ((ulong)gunId << 20) | (keyId & 0xFFFFFUL);
 
         /// <summary>
+        /// P589: the instance id of one Topologized duplicate of a Common Key — the base's `0xB0` category nibble
+        /// with the step ordinal (1..3) in the next nibble (`0xB1…`, `0xB2…`, `0xB3…`), same minting doll and key id.
+        /// Derived from the count, so the duplicates need no rows of their own.
+        /// </summary>
+        public static ulong DuplicateId(uint gunId, uint keyId, int ordinal) =>
+            InstanceId(gunId, keyId, 0xB000000000000000UL | ((ulong)Math.Clamp(ordinal, 1, 3) << 52));
+
+        /// <summary>
         /// The id a key's evolution is stored under: the <b>key id alone</b>.
         /// </summary>
         /// <remarks>

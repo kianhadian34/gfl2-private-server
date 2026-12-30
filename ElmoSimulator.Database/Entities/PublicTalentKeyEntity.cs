@@ -32,6 +32,12 @@ namespace ElmoSimulator.Database.Entities
         /// <summary>The opaque evolution word exactly as the client sent it: three 16-bit `attr &lt;&lt; 8 | level` rows.</summary>
         public ulong State { get; set; }
 
+        /// <summary>
+        /// P589: how many times the key has been Topologized — 0..`TalentKeyCopyableCostCsData.f2` (3). One duplicate
+        /// instance exists per step; the count is the whole state (the duplicates' uids are derived from it).
+        /// </summary>
+        public int TopologizeCount { get; set; }
+
         [JsonIgnore]
         public virtual AccountEntity Account { get; set; } = null!;
     }

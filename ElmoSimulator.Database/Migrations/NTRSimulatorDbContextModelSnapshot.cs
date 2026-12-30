@@ -399,6 +399,9 @@ namespace ElmoSimulator.Database.Migrations
                     b.Property<decimal>("State")
                         .HasColumnType("numeric(20,0)");
 
+                    b.Property<int>("TopologizeCount")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountUid", "KeyId")

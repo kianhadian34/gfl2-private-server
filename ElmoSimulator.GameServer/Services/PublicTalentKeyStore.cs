@@ -64,6 +64,47 @@ namespace ElmoSimulator.GameServer.Services
             db.SaveChanges();
         }
 
+        /// <summary>P589: the key's Topologize count (0..3), 0 when it has never been topologized.</summary>
+        public static int GetTopologizeCount(ElmoSimulatorDbContext db, uint accountUid, uint keyId)
+        {
+            if (keyId == 0) return 0;
+
+            PublicTalentKeyEntity? row = db.PublicTalentKeys
+                .FirstOrDefault(candidate => candidate.KeyId == keyId &&
+                                             EF.Property<uint>(candidate, "AccountUid") == accountUid);
+
+            return row?.TopologizeCount ?? 0;
+        }
+
+        /// <summary>Every key's Topologize count the account owns, keyed by key id (only the non-zero rows).</summary>
+        public static Dictionary<uint, int> LoadTopologizeCounts(ElmoSimulatorDbContext db, uint accountUid) =>
+            db.PublicTalentKeys
+                .Where(row => EF.Property<uint>(row, "AccountUid") == accountUid && row.TopologizeCount > 0)
+                .ToDictionary(row => row.KeyId, row => row.TopologizeCount);
+
+        /// <summary>Stores a key's Topologize count, creating the row the first time.</summary>
+        public static void SetTopologizeCount(ElmoSimulatorDbContext db, uint accountUid, uint keyId, int count)
+        {
+            if (keyId == 0) return;
+
+            PublicTalentKeyEntity? row = db.PublicTalentKeys
+                .FirstOrDefault(candidate => candidate.KeyId == keyId &&
+                                             EF.Property<uint>(candidate, "AccountUid") == accountUid);
+
+            if (row is null)
+            {
+                row = new PublicTalentKeyEntity { KeyId = keyId, TopologizeCount = count };
+                db.Entry(row).Property("AccountUid").CurrentValue = accountUid;
+                db.PublicTalentKeys.Add(row);
+            }
+            else
+            {
+                row.TopologizeCount = count;
+            }
+
+            db.SaveChanges();
+        }
+
         /// <summary>
         /// Copies evolution left on the dolls into the account table, once.
         /// </summary>

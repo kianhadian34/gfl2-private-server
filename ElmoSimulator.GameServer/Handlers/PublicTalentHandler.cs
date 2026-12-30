@@ -81,12 +81,15 @@ namespace ElmoSimulator.GameServer.Handlers
             // Key evolution is account-scoped — the key is an inventory item, not a doll's property. Falls back to the
             // per-doll dictionary only for callers with no database handle.
             Dictionary<uint, ulong>? accountStates = null;
+            Dictionary<uint, int> topologizeCounts = [];
 
             if (db is not null)
             {
                 try
                 {
                     accountStates = PublicTalentKeyStore.Load(db, accountUid);
+                    // P589: how many Topologized duplicates each key has (0..3) — one owned instance per step.
+                    topologizeCounts = PublicTalentKeyStore.LoadTopologizeCounts(db, accountUid);
                 }
                 catch (Exception ex)
                 {
@@ -105,9 +108,11 @@ namespace ElmoSimulator.GameServer.Handlers
             // another — without this the list carried duplicates and the client could not tell which was bound.
             HashSet<uint> emitted = [];
 
-            void Add(uint stcId, ulong id, uint boundTo, ulong locked = 0)
+            void Add(uint stcId, ulong id, uint boundTo, ulong locked = 0, bool duplicate = false)
             {
-                if (stcId == 0 || !emitted.Add(stcId)) return;
+                // P589: duplicates share the base key's stc id and are the ONE exception to the per-stc dedupe —
+                // they are separate owned instances with their own uid and a fresh (zero) evolution word.
+                if (stcId == 0 || (!duplicate && !emitted.Add(stcId))) return;
 
                 reply.PublicSkillItems.Add(new PublicSkillItem
                 {
@@ -151,6 +156,13 @@ namespace ElmoSimulator.GameServer.Handlers
                 {
                     ulong instanceId = TalentKeyClaims.InstanceId(gun.GunId, commonKey, 0xB000000000000000UL);
                     Add(commonKey, instanceId, 0, StateOf(instanceId));
+
+                    // P589: one owned duplicate per Topologize step (0..3). Only the initial stats are inherited,
+                    // so a duplicate's evolution word starts at 0 even when the base has been evolved.
+                    for (int ordinal = 1; ordinal <= topologizeCounts.GetValueOrDefault(commonKey); ordinal++)
+                    {
+                        Add(commonKey, TalentKeyClaims.DuplicateId(gun.GunId, commonKey, ordinal), 0, 0, duplicate: true);
+                    }
                 }
             }
 
@@ -268,26 +280,101 @@ namespace ElmoSimulator.GameServer.Handlers
         }
 
         /// <summary>
-        /// Common Key Topologization — `CS_PublicTalentItemTopologize` (**11130**) → 11131 (P588).
+        /// Common Key Topologization — `CS_PublicTalentItemTopologize` (11130) → 11131 (P588 probe, P589 wiring).
         /// </summary>
         /// <remarks>
         /// <para>
-        /// **Probe round (P588).** The pair sits in the 11130–11134 gap the pre-Iliad proto dump left empty; the id
-        /// came from the server log (`Unable to resolve proto class for raw msg id 11130`, 09:00:28) — the client
-        /// sent it on the first Topologize click and the unparsed frame killed that TCP connection. The request
-        /// message here is a guess (`uint64 id = 1`); anything else the client sent stays in the unknown fields
-        /// and is logged as hex. This handler only records the request and echoes it so the spinner ends.
+        /// Duplicates a gold Common Key with <b>Topological Components</b>. The rules come from
+        /// <c>TalentKeyCopyableCostCsData</c> (one row per topologizable key: `max_count` steps, `item_id` the
+        /// currency — 91075 — and `cost` the per-step price 18 / 27 / 36). The step is stored on the account's key
+        /// row (`PublicTalentKeys.TopologizeCount`); every duplicate's instance uid is derived from it
+        /// (`TalentKeyClaims.DuplicateId`), so `Build` rebuilds the whole inventory at login.
+        /// </para>
+        /// <para>
+        /// The request is only `{ id }` — the base key's instance id (verified on the wire, 09:12:32). Reply:
+        /// `SC_PublicTalentItemTopologize` echo (stops the spinner), then `SC_NewPublicTalentSkillItem` carrying the
+        /// duplicate's `PublicSkillItem` (the client adds it to its key list — the first probe echoed only the id
+        /// and the panel drew a data-less tile), then `SC_UpdateItem` for the spent currency.
         /// </para>
         /// </remarks>
         public override void HandlePublicTalentItemTopologize(CS_PublicTalentItemTopologize request, Connection connection)
         {
             if (connection.Account is null) return;
 
-            Serilog.Log.Information(
-                "PublicTalentItemTopologize: uid {Uid} id {Id} hex {Hex}",
-                connection.Account.Uid, request.Id, Convert.ToHexString(request.ToByteArray()));
+            uint uid = connection.Account.Uid;
+            ulong instanceId = request.Id;
+            uint keyId = (uint)(instanceId & 0xFFFFFUL);
+            uint gunId = (uint)((instanceId >> 20) & 0xFFFFFFFFUL);
 
-            connection.Send(new SC_PublicTalentItemTopologize { Id = request.Id });
+            TalentKeyCopyableCostCsData? cost = keyId == 0
+                ? null
+                : tableService.GetTable<TalentKeyCopyableCostCsData>().FirstOrDefault(row => row.Id == keyId);
+
+            if (cost is null)
+            {
+                Serilog.Log.Warning(
+                    "PublicTalentItemTopologize: uid {Uid} key {Key} has no cost row - not topologizable", uid, keyId);
+                connection.Send(new SC_PublicTalentItemTopologize { Id = instanceId });
+                return;
+            }
+
+            int done = PublicTalentKeyStore.GetTopologizeCount(db, uid, keyId);
+            int max = (int)cost.MaxCount;
+
+            if (done >= max)
+            {
+                Serilog.Log.Information(
+                    "PublicTalentItemTopologize refused: uid {Uid} key {Key} at {Done}/{Max}", uid, keyId, done, max);
+                connection.Send(new SC_PublicTalentItemTopologize { Id = instanceId });
+                return;
+            }
+
+            int price = done < cost.Cost.Count ? (int)cost.Cost[done] : 0;
+
+            List<ItemEntity> items = inventoryService.GetPlayerInventory<ItemEntity>(uid).ToList();
+            ItemEntity? paid = items.FirstOrDefault(item => item.ItemId == cost.ItemId);
+
+            if (price > 0 && (paid is null || paid.Count < price))
+            {
+                Serilog.Log.Information(
+                    "PublicTalentItemTopologize refused: uid {Uid} key {Key} step {Step} needs {Need} x item {Item}, has {Have}",
+                    uid, keyId, done + 1, price, cost.ItemId, paid?.Count ?? 0);
+                connection.Send(new SC_PublicTalentItemTopologize { Id = instanceId });
+                return;
+            }
+
+            if (paid is not null && price > 0)
+            {
+                paid.Count -= price;
+                if (paid.Count <= 0) db.Items.Remove(paid);
+            }
+
+            PublicTalentKeyStore.SetTopologizeCount(db, uid, keyId, done + 1);
+
+            ulong duplicateId = TalentKeyClaims.DuplicateId(gunId, keyId, done + 1);
+
+            Serilog.Log.Information(
+                "PublicTalentItemTopologize: uid {Uid} key {Key} step {Count}/{Max} (paid {Price} x {Item}) -> duplicate {Dup}",
+                uid, keyId, done + 1, max, price, cost.ItemId, duplicateId);
+
+            connection.Send(new SC_PublicTalentItemTopologize { Id = instanceId });
+
+            connection.Send(new SC_NewPublicTalentSkillItem
+            {
+                PublicSkillItem = new PublicSkillItem
+                {
+                    Id = duplicateId,
+                    StcId = keyId,
+                    GunId = 0,
+                    Locked = 0,
+                    MDFIDAFPBJN = false,
+                },
+            });
+
+            if (price > 0)
+            {
+                connection.Send(new SC_UpdateItem { ItemId = cost.ItemId, ItemNum = Math.Max(paid?.Count ?? 0, 0) });
+            }
         }
     }
 }

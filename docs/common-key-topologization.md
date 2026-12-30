@@ -37,16 +37,22 @@ Brilliant Medal / Holmgang). `TalentKeyData` rows carry fields past the proto's 
   fresh and existing alike, on the next login (the grant loop skips per item, not as a block). `scripts/starter-account.sql`
   carries the same stack for the starter reset (row id 286, `999 999 999`, type 3).
 - **The key list:** `PublicTalentHandler.Build` (`SC_PublicTalentSkillItems` 11138) de-duplicates on `StcId` — one
-  entry per common key — so a second instance of the same key has nowhere to go yet: duplicate instances (distinct
-  `id`, same `stc_id`) are not representable. Nothing records "times topologized" for a key.
-- **The request:** no handler, no `MsgId` entry, no proto message (see the status line).
+  entry per common key — **except for duplicates (P589):** `Add(..., duplicate: true)` lets a duplicate share its base
+  key's `stc_id`, and Pass 2 emits one per Topologize step with `TalentKeyClaims.DuplicateId(gunId, keyId, ordinal)`
+  (`0xB1…`/`0xB2…`/`0xB3…` + the base's gun id and key id) and `locked = 0` — only the initial stats are inherited.
+- **The request (P588/P589):** `CS_PublicTalentItemTopologize` **11130** → 11131, payload `{ uint64 id = 1 }` (the
+  base key's instance id). `HandlePublicTalentItemTopologize` reads `TalentKeyCopyableCostCsData` (`max_count` 3,
+  `item_id` 91075, `cost` [18, 27, 36] per step — the table had no generated class, so its message was added to
+  `table_protos/GF2_table_deobfuscated.proto`), charges `cost[done]` of 91075 (removed at 0), stores the step on
+  `PublicTalentKeys.TopologizeCount` (migration `20261230055148_AddPublicTalentKeyTopologizeCount`), then replies
+  `SC_PublicTalentItemTopologize { id }` → `SC_NewPublicTalentSkillItem { PublicSkillItem duplicate }` → `SC_UpdateItem`.
+- **Why the first reply was data-less:** the P588 probe only echoed the id; the client drew the second tile
+  ("Own 2", duplicate badge, "Topologized 1/3") but with no `PublicSkillItem` behind it — the panel says
+  "No information". The real reply announces the new instance with 11114.
 
 ## Next step
 
-Operator click: Key Regulation (or Storeroom → Key) → a gold Common Key → Topologize → confirm, with the server
-running and the log open. Then read the `Received sequenced packet raw msg id …` line + `No handler for <id>` and
-decode the payload; add the message to the proto, a handler that charges `f4[count]` of `91075`, increments the key's
-topologize count (cap `f2`), creates the duplicate instance and re-sends the list — then verify in game.
-
-The operator's account holds one Common Key the table prices: **Ullrid `1037` → key `901037`** (`IsGetPublicTalentSkillItem`
-= true on that doll only).
+Relog, Topologize once on Ullrid's gold Common Key (`901037`) — the copy should now open with its data — and check the
+state survives a relog. Still open: per-duplicate evolution words (the state store is keyed by key id), the "same doll
+cannot wear base + duplicate" rule on install (`CS_GunPublicTalentSkillItemBelong2`), and the 11132–11134 ids the gap
+may still hide.
