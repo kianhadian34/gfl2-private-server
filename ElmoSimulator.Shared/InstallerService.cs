@@ -1429,6 +1429,175 @@ public sealed class InstallerService
         return new StepResult(true, "patcher payload deployed");
     }
 
+    /// <summary>
+    /// P594: neutralise the Steam hand-off in this game folder — patch <c>steam_api64.dll</c>'s
+    /// <c>SteamAPI_RestartAppIfNecessary</c> export so it returns false.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The HaoPlay SDK calls <c>SteamAPI_RestartAppIfNecessary</c> at sign-in (it is imported by
+    /// <c>PnSDKCPP.dll</c>). When the client was not started through Steam the Steamworks call runs
+    /// <c>steam.exe steam://run/&lt;appid&gt;</c>, the client exits, and Steam starts its registered installation
+    /// instead — unpatched. The launcher's watch used to inject that second process; when it missed (P594,
+    /// 11:34) the SDK signed into the real sales service. Returning false makes the SDK continue in the process
+    /// the launcher already injected.
+    /// </para>
+    /// <para>
+    /// Only the export's first three bytes are written (<c>31 C0 C3</c> = <c>xor eax,eax; ret</c>); the original
+    /// DLL is kept once as <c>steam_api64.dll.bak-restart-bypass</c>. Idempotent, and a no-op for a folder
+    /// without a Steam build.
+    /// </para>
+    /// </remarks>
+    public StepResult DisableSteamRestart(string gameFolder, Action<string> log)
+    {
+        if (!Directory.Exists(gameFolder)) return new StepResult(false, $"no game folder: {gameFolder}");
+
+        string[] dlls = Directory.GetFiles(gameFolder, "steam_api64.dll", SearchOption.AllDirectories);
+        if (dlls.Length == 0) return new StepResult(true, "no steam_api64.dll — not a Steam build, nothing to patch");
+
+        int patched = 0, already = 0, failed = 0;
+        foreach (string dll in dlls)
+        {
+            try
+            {
+                bool ok = TryPatchSteamRestart(dll, out string detail);
+                if (ok && detail.StartsWith("patched", StringComparison.Ordinal)) patched++;
+                else if (ok) already++;
+                else failed++;
+                log($"steam restart bypass: {Path.GetRelativePath(gameFolder, dll)} — {detail}");
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                log($"steam restart bypass: {Path.GetRelativePath(gameFolder, dll)} — failed ({ex.GetType().Name}: {ex.Message})");
+            }
+        }
+
+        if (failed == dlls.Length)
+            return new StepResult(false, "could not patch steam_api64.dll — close the game and retry");
+
+        return new StepResult(true, patched > 0
+            ? $"Steam restart bypass applied to {patched} steam_api64.dll ({already} already patched)"
+            : $"{already} steam_api64.dll already bypass the Steam restart");
+    }
+
+    /// <summary>
+    /// Rewrites the <c>SteamAPI_RestartAppIfNecessary</c> export of one <c>steam_api64.dll</c> to
+    /// <c>xor eax,eax; ret</c>. Parses the PE export table by hand: the DLL is Steamworks' own, no symbols
+    /// besides the export names, and the RVA moves between client builds.
+    /// </summary>
+    private static bool TryPatchSteamRestart(string dllPath, out string detail)
+    {
+        detail = "";
+        byte[] data = File.ReadAllBytes(dllPath);
+
+        if (data.Length < 0x40 || data[0] != (byte)'M' || data[1] != (byte)'Z')
+        {
+            detail = "not a PE image";
+            return false;
+        }
+
+        int pe = BitConverter.ToInt32(data, 0x3c);
+        if (pe <= 0 || pe + 24 > data.Length)
+        {
+            detail = "bad PE header offset";
+            return false;
+        }
+
+        int sectionCount = BitConverter.ToUInt16(data, pe + 6);
+        int optionalSize = BitConverter.ToUInt16(data, pe + 20);
+        int optional = pe + 24;
+        ushort magic = BitConverter.ToUInt16(data, optional);
+        int directory = optional + (magic == 0x20b ? 112 : 96);
+
+        uint exportRva = BitConverter.ToUInt32(data, directory);
+        if (exportRva == 0)
+        {
+            detail = "no export directory";
+            return false;
+        }
+
+        int sections = optional + optionalSize;
+
+        int RvaToOffset(uint rva)
+        {
+            for (int i = 0; i < sectionCount; i++)
+            {
+                int o = sections + i * 40;
+                uint virtualSize = BitConverter.ToUInt32(data, o + 8);
+                uint virtualAddress = BitConverter.ToUInt32(data, o + 12);
+                uint rawSize = BitConverter.ToUInt32(data, o + 16);
+                uint rawPointer = BitConverter.ToUInt32(data, o + 20);
+                uint span = Math.Max(virtualSize, rawSize);
+                if (rva >= virtualAddress && rva < virtualAddress + span)
+                    return (int)(rawPointer + (rva - virtualAddress));
+            }
+            return -1;
+        }
+
+        int exportOffset = RvaToOffset(exportRva);
+        if (exportOffset < 0 || exportOffset + 40 > data.Length)
+        {
+            detail = "export directory outside the image";
+            return false;
+        }
+
+        uint nameCount = BitConverter.ToUInt32(data, exportOffset + 24);
+        uint functionsRva = BitConverter.ToUInt32(data, exportOffset + 28);
+        uint namesRva = BitConverter.ToUInt32(data, exportOffset + 32);
+        uint ordinalsRva = BitConverter.ToUInt32(data, exportOffset + 36);
+
+        int functions = RvaToOffset(functionsRva);
+        int names = RvaToOffset(namesRva);
+        int ordinals = RvaToOffset(ordinalsRva);
+        if (functions < 0 || names < 0 || ordinals < 0)
+        {
+            detail = "export tables outside the image";
+            return false;
+        }
+
+        for (int i = 0; i < (int)nameCount; i++)
+        {
+            uint nameRva = BitConverter.ToUInt32(data, names + i * 4);
+            int nameOffset = RvaToOffset(nameRva);
+            if (nameOffset < 0) continue;
+
+            int end = nameOffset;
+            while (end < data.Length && data[end] != 0) end++;
+            string name = System.Text.Encoding.ASCII.GetString(data, nameOffset, end - nameOffset);
+            if (name != "SteamAPI_RestartAppIfNecessary") continue;
+
+            int ordinal = BitConverter.ToUInt16(data, ordinals + i * 2);
+            uint functionRva = BitConverter.ToUInt32(data, functions + ordinal * 4);
+            int functionOffset = RvaToOffset(functionRva);
+            if (functionOffset < 0 || functionOffset + 3 > data.Length)
+            {
+                detail = "export points outside the image";
+                return false;
+            }
+
+            if (data[functionOffset] == 0x31 && data[functionOffset + 1] == 0xC0 && data[functionOffset + 2] == 0xC3)
+            {
+                detail = "already returns false";
+                return true;
+            }
+
+            string backup = dllPath + ".bak-restart-bypass";
+            if (!File.Exists(backup)) File.Copy(dllPath, backup);
+
+            data[functionOffset] = 0x31;      // xor eax,eax
+            data[functionOffset + 1] = 0xC0;
+            data[functionOffset + 2] = 0xC3;  // ret
+            File.WriteAllBytes(dllPath, data);
+
+            detail = $"patched at 0x{functionOffset:X} (SteamAPI_RestartAppIfNecessary -> return false)";
+            return true;
+        }
+
+        detail = "export SteamAPI_RestartAppIfNecessary not found";
+        return false;
+    }
+
     /// <summary>Write the connection string and certificate thumbprint into the server configuration.</summary>
     public StepResult WriteConfiguration(string connectionString, string thumbprint, Action<string> log)
     {
@@ -1902,6 +2071,14 @@ public sealed class InstallerService
         {
             StepResult banners = RefreshBanners(game.Path, log);
             if (!banners.Ok) log($"banners: {banners.Message}");
+        }
+
+        // P594: the Steam restart bypass must be in place before the client starts — otherwise the HaoPlay SDK
+        // hands the session to the Steam-registered install (unpatched) at sign-in.
+        if (Directory.Exists(game.Path))
+        {
+            StepResult bypass = DisableSteamRestart(game.Path, log);
+            if (!bypass.Ok) log($"steam restart bypass: {bypass.Message}");
         }
 
         Process.Start(new ProcessStartInfo

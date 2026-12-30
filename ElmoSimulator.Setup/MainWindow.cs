@@ -861,6 +861,12 @@ public sealed class MainWindow : Window
                 InstallerService.StepResult banners = service.RefreshBanners(target.Path, Log);
                 if (!banners.Ok) Log($"banners: {banners.Message} (the rail will show retail's live set only)");
 
+                // P594: the HaoPlay SDK calls SteamAPI_RestartAppIfNecessary at sign-in; from a launcher-started
+                // client that opens the Steam-registered install (unpatched), so the export is patched to return
+                // false in the target's steam_api64.dll.
+                InstallerService.StepResult steamRestart = service.DisableSteamRestart(target.Path, Log);
+                if (!steamRestart.Ok) Log($"steam restart bypass: {steamRestart.Message}");
+
                 // Defender removes the pair the moment it sees it; say so instead of reporting success.
                 foreach (string deployed in new[] { InstallerService.PatcherDll, InstallerService.LauncherExe })
                 {

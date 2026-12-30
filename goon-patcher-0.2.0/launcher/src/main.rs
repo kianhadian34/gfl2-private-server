@@ -36,6 +36,45 @@ const EXIT_BAD_TARGET: i32 = 2;
 const EXIT_IMAGE_MISMATCH: i32 = 3;
 const EXIT_INJECTION_FAILED: i32 = 4;
 
+/// Append one line to `%LOCALAPPDATA%\ElmoSimulator\launcher.log`. The launcher's console window was
+/// the only record of what the watch did, and it is gone once the watch exits — a Steam hand-off that
+/// got past it (P594: the 11:34 relaunch was not injected) left no trace at all.
+fn launcher_log(message: &str) {
+    let Ok(local) = std::env::var("LOCALAPPDATA") else {
+        return;
+    };
+    let dir = Path::new(&local).join("ElmoSimulator");
+    let _ = std::fs::create_dir_all(&dir);
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("launcher.log"))
+    {
+        use std::io::Write;
+        let _ = writeln!(file, "{stamp} {message}");
+    }
+}
+
+macro_rules! llog {
+    ($($arg:tt)*) => {{
+        let message = format!($($arg)*);
+        println!("{message}");
+        launcher_log(&message);
+    }};
+}
+
+macro_rules! lerr {
+    ($($arg:tt)*) => {{
+        let message = format!($($arg)*);
+        eprintln!("{message}");
+        launcher_log(&format!("ERROR: {message}"));
+    }};
+}
+
 #[allow(clippy::missing_transmute_annotations)]
 fn inject_standard(h_target: HANDLE, dll_path: &str) -> bool {
     unsafe {
@@ -55,7 +94,7 @@ fn inject_standard(h_target: HANDLE, dll_path: &str) -> bool {
         );
 
         if dll_path_addr.is_null() {
-            eprintln!("VirtualAllocEx failed: {:?}", GetLastError());
+            lerr!("VirtualAllocEx failed: {:?}", GetLastError());
             return false;
         }
 
@@ -376,9 +415,10 @@ fn image_of(pid: u32) -> String {
 /// A process is injected only after `GameAssembly.dll` is present, and never twice. Returns only
 /// if an injection attempt reveals the process is gone; otherwise runs until the user stops it.
 fn watch_and_inject(dll_path: &str, mut handled: Vec<u32>) {
-    println!(
+    llog!(
         "watching for {WATCH_EXE} relaunch (Steam handoff) — inject {INJECT_DLL}, Ctrl+C to stop"
     );
+    llog!("watch: launcher pid {} starting watch", std::process::id());
 
     // A standalone client never relaunches, so this loop used to leave its console window open
     // forever after the game closed. It now exits once no client has been running for GRACE - long
@@ -391,7 +431,7 @@ fn watch_and_inject(dll_path: &str, mut handled: Vec<u32>) {
         if process_ids_named(WATCH_EXE).is_empty() {
             let started = *gone_since.get_or_insert_with(std::time::Instant::now);
             if started.elapsed() >= GRACE {
-                println!(
+                llog!(
                     "no {WATCH_EXE} running for {}s; launcher exiting",
                     GRACE.as_secs()
                 );
@@ -406,13 +446,17 @@ fn watch_and_inject(dll_path: &str, mut handled: Vec<u32>) {
                 continue;
             }
 
+            llog!("watch: candidate pid {pid} (not handled yet)");
+
             // Wait for the runtime to be up, so the hook sites exist when the DLL loads.
             let mut ready = false;
+            let mut polls = 0;
             for _ in 0..40 {
                 if module_loaded(pid, HOOK_HOST_MODULE) {
                     ready = true;
                     break;
                 }
+                polls += 1;
                 std::thread::sleep(std::time::Duration::from_millis(250));
                 if !process_ids_named(WATCH_EXE).contains(&pid) {
                     break;
@@ -420,23 +464,26 @@ fn watch_and_inject(dll_path: &str, mut handled: Vec<u32>) {
             }
 
             if !ready {
+                llog!("watch: pid {pid} not ready after {polls} polls ({HOOK_HOST_MODULE} absent) — will retry");
                 continue;
             }
 
+            llog!("watch: pid {pid} ready after {polls} poll(s)");
+
             if module_loaded(pid, INJECT_DLL) {
-                println!("pid {pid} already carries {INJECT_DLL}; not injecting again");
+                llog!("pid {pid} already carries {INJECT_DLL}; not injecting again");
                 handled.push(pid);
                 continue;
             }
 
             let image = image_of(pid);
-            println!("relaunch detected: pid {pid}  {image}");
+            llog!("relaunch detected: pid {pid}  {image}");
 
             // The watch loop matches on process NAME, so it also sees the Steam-managed original.
             // Validate the actual image path before touching the process: injecting there hooks a
             // binary the user did not ask us to modify, and Steam relaunches it unpatched anyway.
             if let Err(reason) = validate_target(Path::new(&image)) {
-                println!("skipping pid {pid}: {reason}");
+                llog!("skipping pid {pid}: {reason}");
                 handled.push(pid);
                 continue;
             }
@@ -445,13 +492,13 @@ fn watch_and_inject(dll_path: &str, mut handled: Vec<u32>) {
                 match OpenProcess(PROCESS_ALL_ACCESS, false, pid) {
                     Ok(handle) => {
                         if inject_standard(handle, dll_path) {
-                            println!("Injected {INJECT_DLL} into pid {pid}");
+                            llog!("Injected {INJECT_DLL} into pid {pid}");
                         } else {
-                            eprintln!("injection into pid {pid} failed");
+                            lerr!("injection into pid {pid} failed");
                         }
                         let _ = CloseHandle(handle);
                     }
-                    Err(e) => eprintln!("OpenProcess(pid {pid}) failed: {e:?}"),
+                    Err(e) => lerr!("OpenProcess(pid {pid}) failed: {e:?}"),
                 }
             }
 
@@ -513,11 +560,11 @@ fn main() {
     let (expected_image, work_dir, dll_path) =
         match guard_target(&target_raw, &dir_raw, check_only) {
             Ok(Guarded::CheckOnly { target, work_dir }) => {
-                println!("verified target   : {}", target.display());
-                println!("verified workdir  : {}", work_dir.display());
+                llog!("verified target   : {}", target.display());
+                llog!("verified workdir  : {}", work_dir.display());
                 // Return before CreateProcessA, VirtualAllocEx, WriteProcessMemory,
                 // CreateRemoteThread and ResumeThread — none of them are reachable here.
-                println!("check-only: guard passed, no process created");
+                llog!("check-only: guard passed, no process created");
                 return;
             }
             Ok(Guarded::Launch {
@@ -526,14 +573,14 @@ fn main() {
                 dll,
             }) => (target, work_dir, dll),
             Err(e) => {
-                eprintln!("REFUSING TO LAUNCH: {e}");
+                lerr!("REFUSING TO LAUNCH: {e}");
                 std::process::exit(EXIT_BAD_TARGET);
             }
         };
 
-    println!("verified target   : {}", expected_image.display());
-    println!("verified workdir  : {}", work_dir.display());
-    println!("verified dll      : {}", dll_path.display());
+    llog!("verified target   : {}", expected_image.display());
+    llog!("verified workdir  : {}", work_dir.display());
+    llog!("verified dll      : {}", dll_path.display());
 
     // ---- 2. Create the child suspended, with explicit image and working directory. -------
     let target_str = expected_image.to_string_lossy().into_owned();
@@ -559,17 +606,17 @@ fn main() {
             &startup_info,
             &mut proc_info,
         ) {
-            eprintln!("Failed to launch {EXPECTED_TARGET}: {e:?}");
-            eprintln!("Last error: {:?}", GetLastError());
+            lerr!("Failed to launch {EXPECTED_TARGET}: {e:?}");
+            lerr!("Last error: {:?}", GetLastError());
             std::process::exit(EXIT_BAD_TARGET);
         }
 
         // ---- 3. Verify the image the OS actually created, before it runs an instruction. --
         let observed = process_image_path(proc_info.hProcess).unwrap_or_default();
-        println!("os reports image  : {observed}");
+        llog!("os reports image  : {observed}");
 
         if !image_matches(&observed, &expected_image) {
-            eprintln!(
+            lerr!(
                 "IMAGE VERIFICATION FAILED: expected {}, observed {}",
                 expected_image.display(),
                 if observed.is_empty() {
@@ -587,9 +634,9 @@ fn main() {
         // ---- 4. Only now inject, and only then let the client run. -----------------------
         if inject_standard(proc_info.hProcess, dll_path.to_str().unwrap()) {
             ResumeThread(proc_info.hThread);
-            println!("Injected {INJECT_DLL} into {}", expected_image.display());
+            llog!("Injected {INJECT_DLL} into {}", expected_image.display());
         } else {
-            eprintln!("Injection failed; terminating the suspended child");
+            lerr!("Injection failed; terminating the suspended child");
             let _ = TerminateProcess(proc_info.hProcess, EXIT_INJECTION_FAILED as u32);
             let _ = CloseHandle(proc_info.hThread);
             let _ = CloseHandle(proc_info.hProcess);
@@ -609,7 +656,7 @@ fn main() {
     // is watched for and injected after its IL2CPP runtime is up. The guard still applies to what
     // this launcher *starts*; watching only ever attaches to an existing client process.
     if no_watch {
-        println!("watch disabled (--no-watch): Steam relaunch will not be patched");
+        llog!("watch disabled (--no-watch): Steam relaunch will not be patched");
     } else {
         watch_and_inject(dll_path.to_str().unwrap(), vec![primary_pid]);
     }
