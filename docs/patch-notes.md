@@ -16,6 +16,9 @@ Publishing: rebuild `dist\ElmoSimulator-<ver>` (`scripts/build-release.ps1`, the
 `handoff-release.md` §2), update the hashes in that document, then `gh release create v<ver> … --notes-file`
 with this section's body.
 
+The published GitHub body carries the **Fixed** items only. `Internal` and `Known not-changed` stay in this
+ledger; they are never copied into the release notes unless the operator asks for them (operator rule, 0.1.39).
+
 ## 0.1.39 — published 2027-01-01 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,831 B)
 
 Covers changes since 0.1.38.
