@@ -443,6 +443,27 @@ namespace ElmoSimulator.GameServer.Handlers
                 }
             }
 
+            // The same repair for table-declared rate-ups: f27 doll ids on character banners and f29 weapon
+            // ids on weapon banners are a promise that they are in the row's f22/f23 elite pool.
+            if (GachaBannerTable.Find(gachaId) is { } rateBanner)
+            {
+                IReadOnlyList<uint> declaredRateUps = isWeaponBanner ? rateBanner.RateUpWeapons : rateBanner.RateUpElites;
+                foreach (uint rateUp in declaredRateUps)
+                {
+                    bool valid = isWeaponBanner ? weaponIds.Contains(rateUp) : dollIds.Contains(rateUp) && !blocked.Contains(rateUp);
+                    if (rateUp == pools.Featured || !valid || pools.Elite.Contains(rateUp)) continue;
+
+                    pools = pools with { Elite = [.. pools.Elite.Append(rateUp)] };
+                    if (SecondUpWarned.Add((gachaId, rateUp)))
+                    {
+                        Log.Warning(
+                            "Gacha: rate-up {Doll} was missing from banner {Banner}'s own pool — added it " +
+                            "({Pool} and {RateUp} disagree; it still drops)", rateUp, gachaId,
+                            isWeaponBanner ? "f23" : "f22", isWeaponBanner ? "f29" : "f27");
+                    }
+                }
+            }
+
             HashSet<uint> owned = inventoryService.GetPlayerInventory<GunEntity>(account.Uid)
                 .Select(g => g.GunId).ToHashSet();
 
@@ -846,9 +867,9 @@ namespace ElmoSimulator.GameServer.Handlers
             connection.SendAutoEncrypted<IMessage>(resp);
             connection.SendAutoEncrypted(reply.ToArray());
 
-            Log.Information("Gacha: banner {Banner} drew {Count}; pity {Step}; roster now {Roster}; pools E{Elite}+up{Featured}+up2{Second}/S{Standard}/SW{StandardWeapon}/RW{Retired}",
+            Log.Information("Gacha: banner {Banner} drew {Count}; pity {Step}; roster now {Roster}; pools E{Elite}+up{Featured}+up2[{Second}]/S{Standard}/SW{StandardWeapon}/RW{Retired}",
                 gachaId, resp.Drops.Count, progress.Step, roster.Guns.Count,
-                pools.Elite.Count, pools.Featured, SecondUpFor(pools, gachaId),
+                pools.Elite.Count, pools.Featured, string.Join(",", RateUpsFor(pools, gachaId).Where(id => id != pools.Featured)),
                 pools.Standard.Count, pools.StandardWeapons.Count, pools.RetiredWeapons.Count);
         }
 
@@ -1011,37 +1032,54 @@ namespace ElmoSimulator.GameServer.Handlers
             return map;
         }
 
-        private static uint SecondUpFor(GachaPools pools, uint gachaId)
+        /// <summary>The dolls sharing a character banner's rate-up: featured first, then every other five-star in f27 that is in the elite pool (or the single ELMO_SECOND_UP override).</summary>
+        /// <remarks>
+        /// A `GachaData` row has one featured doll (f30) but its f27 five-star list can name more rate-ups
+        /// (retail's two-doll banners). The disclosed featured share (f26, 50 %) is divided evenly over every
+        /// doll in this list — with two that is the old 50/50 (25 % of elite hits each); with four each gets
+        /// 12.5 % of elite hits, against 6.25 % for each of the eight standards. ELMO_SECOND_UP still wins
+        /// when set, so the env var remains usable for probing a banner whose table names only one rate-up.
+        /// </remarks>
+        private static List<uint> RateUpsFor(GachaPools pools, uint gachaId)
         {
-            // The banner row names its rate-ups (f27). ELMO_SECOND_UP still wins when set, so the env var
-            // remains usable for probing a banner whose data has not been touched.
+            List<uint> rateUps = [];
+            if (pools.Featured != 0) rateUps.Add(pools.Featured);
+
             if (SecondUpByBanner.TryGetValue(gachaId, out uint configured) ||
                 SecondUpByBanner.TryGetValue(0, out configured))
             {
-                return configured != pools.Featured && pools.Elite.Contains(configured) ? configured : 0;
+                if (configured != pools.Featured && pools.Elite.Contains(configured) && !rateUps.Contains(configured))
+                    rateUps.Add(configured);
+                return rateUps;
             }
 
-            if (GachaBannerTable.Find(gachaId) is not { } banner) return 0;
+            if (GachaBannerTable.Find(gachaId) is not { } banner) return rateUps;
 
-            foreach (uint id in banner.RateUpElites)
+            IReadOnlyList<uint> declared = banner.IsWeaponBanner ? banner.RateUpWeapons : banner.RateUpElites;
+            foreach (uint id in declared)
             {
-                if (id != pools.Featured && pools.Elite.Contains(id)) return id;
+                if (id != pools.Featured && pools.Elite.Contains(id) && !rateUps.Contains(id)) rateUps.Add(id);
             }
 
-            return 0;
+            return rateUps;
         }
 
         private static uint FeaturedPick(GachaPools pools, uint gachaId)
         {
-            uint second = SecondUpFor(pools, gachaId);
-            return second != 0 && Random.Shared.Next(2) == 0 ? second : pools.Featured;
+            List<uint> rateUps = RateUpsFor(pools, gachaId);
+            return rateUps.Count == 0 ? pools.Featured : rateUps[Random.Shared.Next(rateUps.Count)];
         }
 
         private static uint PickElite(GachaPools pools, ref bool ssrUp, double featuredShare, uint gachaId)
         {
-            uint fallbackPick = pools.Elite.Count > 0
-                ? pools.Elite[Random.Shared.Next(pools.Elite.Count)]
-                : FallbackElite[0];
+            // A rate-up doll lives in the banner's f22 pool too (that is the pool the client prints), but her
+            // share is the featured share — not a second share of the lost 50/50 branch. Exclude every rate-up
+            // from the uniform fallback so each of the four gets exactly 12.5 % of Elite hits, not 12.5 % + 4.5 %.
+            List<uint> rateUps = RateUpsFor(pools, gachaId);
+            List<uint> unfeatured = pools.Elite.Where(id => !rateUps.Contains(id)).ToList();
+            uint fallbackPick = unfeatured.Count > 0
+                ? unfeatured[Random.Shared.Next(unfeatured.Count)]
+                : (pools.Elite.Count > 0 ? pools.Elite[Random.Shared.Next(pools.Elite.Count)] : FallbackElite[0]);
 
             if (pools.Featured == 0)
             {

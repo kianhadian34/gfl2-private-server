@@ -46,6 +46,70 @@ player-facing only (no `Internal`, no `Known not-changed`); the download line is
 (`/releases/download/v<ver>/ElmoSimulator-<ver>.zip`); the five-step update list and the GFL2-folder warning close
 the post. Worked example: the 0.1.38 post.
 
+## 0.1.40 — published 2027-01-01 (tag `v0.1.40` · `dist\ElmoSimulator-0.1.40.zip`, 387,126,822 B)
+
+Covers changes since 0.1.39.
+
+### Fixed
+
+- **Eagletta, Agent and Colphne Doppelgaenger are now available.** The three post-Cecilia dolls were already
+  in the client tables, but the client's release timestamps placed them in 2050, so they never rendered.
+  The installer and server now move those 76 `PlanFunctionsData` rows to 2027-01-15, making all three
+  appear in the Refitting Room, grantable and pullable. (P601; verified in game — operator confirmed all
+  three appeared.)
+- **Cecilia's Character and Weapon banners now carry four rate-ups each.** Eagletta `1081`, Agent `1083`
+  and Colphne Doppelgaenger `1084` join Cecilia `1082` on character banner `269001` (each gets 12.5 % of
+  Elite hits; the eight standard elites 6.25 % each), and their signature weapons `10813`, `10833` and
+  `10843` join Cecilia's `10823` on weapon banner `270001` (each gets 18.75 % of Elite-weapon hits; the
+  other eight 5★ weapons 3.125 % each). (P602/P604; verified in game — operator confirmed all characters and
+  all weapons appear on their specified banners; 200k `PickElite` simulation gives 12.5 % / 6.25 % and
+  18.75 % / 3.125 %.)
+- **New `/giveall` chat command.** Typing `/giveall` in game chat grants every doll (all 67, level 60),
+  **180 Neural Archives** for each doll, and **6 total copies of each doll's signature weapon** — one
+  equipped/linked copy plus five unlinked spares for Calibration Rank 6. No other items, non-signature
+  weapons, mods, skins or costumes are added; rerunning it tops up only what is missing. (P605; verified
+  in game 2027-01-01 21:20 — `giveall: 67 dolls, 60 archive(s) set to 180, 43 signature weapon(s) linked,
+  287 spare(s) added`; DB confirms 67 dolls, 67 archives at 180, 67 linked signature weapons each with
+  5 spares.)
+- **Setup patches only the game folder you select.** On install, Start server, Launch game and the panel's
+  **Refresh tables** button, the setup now releases the three future dolls and adds their dolls/weapons to
+  Cecilia's two banners in that folder's active-region tables (`PlanFunctionsData.bytes` + `GachaData.bytes`),
+  with backups beside the files. Already-patched tables are a no-op; no other game folder is touched.
+  (P603/P604; headless tests on pristine copies verified.)
+
+### Internal (not part of the release body)
+
+- `ElmoSimulator.Shared/PlanFunctionsPatcher.cs` — in-place 5-byte varint rewrite of the 76 future-doll
+  `PlanFunctionsData` rows (2050 placeholder → `1800000000`), idempotent, backup `.pre-future-doll-*.bak`.
+- `ElmoSimulator.Shared/GachaRateUpPatcher.cs` — C# port of `gacha-add-banner.py --edit`; rebuilds
+  `GachaData.bytes` adding `1081/1083/1084` to row 269001 f22/f27 and `10813/10833/10843` to row 270001
+  f23/f29, with byte-identical round-trip guard, backup `.pre-rateup-*.bak`, and verification that only
+  those two rows changed.
+- `InstallerService.RefreshClientTables` (new) calls `RefreshBanners` + `RefreshFutureDolls` +
+  `RefreshRateUpPools`; wired into wizard install, `StartServer`, `LaunchGame`, panel button (renamed
+  **Refresh tables**) and headless `--banners`. Scope is the selected `gameFolder` only.
+- `GachaBannerTable.RateUpWeapons` parses the full 5★ list from `f29`; `GachaHandler.RateUpsFor` handles
+  weapon banners and character banners, `PickElite` excludes every rate-up from the lost-share pool, and
+  the pool-repair path now covers missing `f29` weapons in `f23`.
+- `ElmoSimulator.GameServer/Commands/GiveAllCommand.cs` — `/giveall`, `CommandSource.Client`; grants doll
+  via `GunService.CreateDefault(..., level: 60)`, sets archive item (`GunData.CoreItemId`) count 180,
+  ensures linked signature weapon + 5 `GunId=0` spares, and pushes `SC_Guns`, `SC_CountSection`,
+  `SC_NewGun`, `SC_LobbyGetGunSetting`, `SC_GunWeapons`, `SC_NewGunWeapon`, `SC_GunWeaponBelong` and
+  `SC_Items`.
+- Build: `dotnet build ElmoSimulator.sln -c Release -p:Version=0.1.40` → 0 errors; release rebuilt with
+  `scripts\build-release.ps1 -Version 0.1.40 -Tables 1229935`; zip 387,126,822 B, 382 entries, sha256
+  `237d2a01fddaccd6…`; `Server\ElmoSimulator.GameServer.dll` 645,632 B md5
+  `131805fe4c0fab60359add7f87ebba06`.
+
+### Known not-changed (avoid support questions)
+
+- Crew Deck **Report 2** (F3 doll-list panel NRE, deck buttons dead) — still open; not fixed in 0.1.40.
+- Story-cinematic loop on the uid 2 account — still open (P597).
+- First server start still downloads table set **1245937** because the release payload bundles `1229935`;
+  the installer warns when this mismatch exists (P548).
+- `/inventory addall` is unchanged (it still adds 999 of every item and only one copy of each weapon);
+  use `/giveall` for the requested all-dolls bundle.
+
 ## 0.1.39 — published 2027-01-01, rebuilt 18:57 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,855 B)
 
 Covers changes since 0.1.38.

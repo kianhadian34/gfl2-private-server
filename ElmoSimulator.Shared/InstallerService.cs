@@ -2027,13 +2027,14 @@ public sealed class InstallerService
             if (!pgOk) return new StepResult(false, pgMessage);
         }
 
-        // P593: the Procurement rail is drawn from the client's own gacha table, and a client update writes
-        // retail windows back into it — the rail collapses to the handful live at the clock pin. Re-extend
-        // them on every start; idempotent, the same pass the wizard already runs at install (P551).
+        // P593/P601/P602: the Procurement rail is drawn from the client's own gacha table, and a client
+        // update writes retail windows back into it — the rail collapses to the handful live at the clock pin.
+        // Re-extend them, release the future dolls and add them to Cecilia's rate-up pool on every start;
+        // only the selected game folder's active-region tables are touched.
         if (LoadLastFolder() is { Length: > 0 } gameFolder && Directory.Exists(gameFolder))
         {
-            StepResult banners = RefreshBanners(gameFolder, log);
-            if (!banners.Ok) log($"banners: {banners.Message}");
+            StepResult tables = RefreshClientTables(gameFolder, log);
+            if (!tables.Ok) log($"tables: {tables.Message}");
         }
 
         // P600: a client update rewrites its GameConfig.cfg (and the launcher's config.ini lags it by a
@@ -2081,11 +2082,12 @@ public sealed class InstallerService
         if (RunningFrom("launcher", game.Path))
             return new StepResult(false, "the patcher is already starting the game");
 
-        // P593: same re-extend at launch — the client may have been updated since the server last started.
+        // P593/P601/P602: same client-table refresh at launch — the client may have been updated since the
+        // server last started, and only the selected game folder is patched.
         if (Directory.Exists(game.Path))
         {
-            StepResult banners = RefreshBanners(game.Path, log);
-            if (!banners.Ok) log($"banners: {banners.Message}");
+            StepResult tables = RefreshClientTables(game.Path, log);
+            if (!tables.Ok) log($"tables: {tables.Message}");
         }
 
         // P594: the Steam restart bypass must be in place before the client starts — otherwise the HaoPlay SDK
@@ -2137,10 +2139,85 @@ public sealed class InstallerService
     }
 
     /// <summary>
+    /// The table file inside the game folder the client actually uses. Only the selected game folder is
+    /// considered — never another install, a registry-discovered copy, or a Steam library — and only the
+    /// active region folder (the one <c>run-server.cmd</c> is pointed at).
+    /// </summary>
+    private static string? ActiveClientTable(string gameFolder, string fileName)
+    {
+        string tableRoot = Path.Combine(gameFolder, "GF2_Exilium_Data", "LocalCache", "Data", "Table");
+        if (!Directory.Exists(tableRoot)) return null;
+
+        ClientFacts facts = ReadClientFacts(gameFolder);
+        string region = facts.Region;
+        if (region.Length == 0)
+            region = facts.GameClientVersion.StartsWith("3.0.5388", StringComparison.Ordinal) ? "intl" : "us";
+
+        string preferred = Path.Combine(tableRoot, region, fileName);
+        if (File.Exists(preferred)) return preferred;
+
+        foreach (string fallback in new[] { "us", "intl" })
+        {
+            string path = Path.Combine(tableRoot, fallback, fileName);
+            if (File.Exists(path)) return path;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// P601: rewrite the 2050 placeholders for Eagletta 1081, Agent 1083 and Colphne 1084 in the selected
+    /// folder's active <c>PlanFunctionsData.bytes</c> so they are past the doll visibility gate.
+    /// </summary>
+    public StepResult RefreshFutureDolls(string gameFolder, Action<string> log)
+    {
+        string? table = ActiveClientTable(gameFolder, "PlanFunctionsData.bytes");
+        if (table is null)
+            return new StepResult(false,
+                $"no PlanFunctionsData.bytes under {gameFolder}\\GF2_Exilium_Data\\LocalCache\\Data\\Table\\<region>");
+
+        PlanFunctionsPatcher.Report report = PlanFunctionsPatcher.Patch(table);
+        log($"dolls: {Path.GetFileName(Path.GetDirectoryName(table))}/{Path.GetFileName(table)} — {report.Message}");
+        return new StepResult(report.Ok, report.Message);
+    }
+
+    /// <summary>
+    /// P602: add Eagletta 1081, Agent 1083 and Colphne 1084 to the rate-up pool of Cecilia's banner 269001
+    /// in the selected folder's active <c>GachaData.bytes</c>.
+    /// </summary>
+    public StepResult RefreshRateUpPools(string gameFolder, Action<string> log)
+    {
+        string? table = ActiveClientTable(gameFolder, "GachaData.bytes");
+        if (table is null)
+            return new StepResult(false,
+                $"no GachaData.bytes under {gameFolder}\\GF2_Exilium_Data\\LocalCache\\Data\\Table\\<region>");
+
+        GachaRateUpPatcher.Report report = GachaRateUpPatcher.Patch(table);
+        log($"rate-up: {Path.GetFileName(Path.GetDirectoryName(table))}/{Path.GetFileName(table)} — {report.Message}");
+        return new StepResult(report.Ok, report.Message);
+    }
+
+    /// <summary>
+    /// Everything the selected game folder needs before the client can draw the rail and the dolls:
+    /// extended banner windows (P551/P593), released future dolls (P601) and the banner-269001 rate-up
+    /// pool (P602). Runs at install, StartServer, LaunchGame and the panel button; only the passed folder
+    /// is ever touched.
+    /// </summary>
+    public StepResult RefreshClientTables(string gameFolder, Action<string> log)
+    {
+        StepResult banners = RefreshBanners(gameFolder, log);
+        StepResult dolls = RefreshFutureDolls(gameFolder, log);
+        StepResult rateUp = RefreshRateUpPools(gameFolder, log);
+        bool ok = banners.Ok && dolls.Ok && rateUp.Ok;
+        string message = string.Join(" · ", new[] { banners.Message, dolls.Message, rateUp.Message });
+        return new StepResult(ok, message);
+    }
+
+    /// <summary>
     /// Every gacha table inside a game folder:
     /// <c>&lt;game&gt;\GF2_Exilium_Data\LocalCache\Data\Table\&lt;region&gt;\GachaData.bytes</c>. The Procurement
     /// rail is drawn from this file, so its windows are what decides which banners exist at all
-    /// (`docs/gacha-and-banners.md` §1). One per region folder, normally just `us`.
+    /// (<c>docs/gacha-and-banners.md</c> §1). One per region folder, normally just <c>us</c>.
     /// </summary>
     public static IReadOnlyList<string> ClientGachaTables(string gameFolder)
     {

@@ -16,7 +16,7 @@ one `ElmoSimulator.exe`, no dependencies to install.
 **Community:** [Join the Discord server](https://discord.gg/vRDnjZyAR) — questions, bug reports and release news.
 You can also reach me directly on Discord as **immortal34**.
 
-> **Status:** login, lobby, refitting room, gacha, combat and the installer are all live on table set `1229935`.
+> **Status:** login, lobby, refitting room, gacha, combat, the installer and the `/giveall` command are all live on table set `1245937` (0.1.40 published).
 > What works, what is open and how to restart it: [`docs/README.md`](docs/README.md).
 
 ## Download and install

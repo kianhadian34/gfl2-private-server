@@ -54,6 +54,12 @@ namespace ElmoSimulator.GameServer.Services
         public IReadOnlyList<uint> WeaponRateUp { get; init; } = [];
 
         /// <summary>
+        /// All five-star weapon ids named in the banner's f29 rate-up list (the first is the featured
+        /// weapon; the rest share its featured share on multi-rate-up weapon banners).
+        /// </summary>
+        public IReadOnlyList<uint> RateUpWeapons { get; init; } = [];
+
+        /// <summary>
         /// The doll ids this row names as rate-ups (f27, "5:id:id,4:a:b"), 5-star list only. Retail's
         /// disclosure marks two dolls on some banners (Welrod + Cecilia). The server used to rely on the
         /// ELMO_SECOND_UP environment variable for this, which the release never set - so the second
@@ -236,7 +242,7 @@ namespace ElmoSimulator.GameServer.Services
             double share = 0;
             string icon = string.Empty;
             uint featuredWeapon = 0;
-            List<uint> dollElite = [], dollStandard = [], weaponElite = [], weaponStandard = [], weaponRetired = [], weaponRateUp = [];
+            List<uint> dollElite = [], dollStandard = [], weaponElite = [], weaponStandard = [], weaponRetired = [], weaponRateUp = [], rateUpWeapons = [];
             List<uint> rateUpElites = [];
 
             foreach ((int field, int wire, object value) in Fields(row))
@@ -287,7 +293,11 @@ namespace ElmoSimulator.GameServer.Services
                     case 29 when wire == 2:
                     {
                         Dictionary<int, List<uint>> pools = ParsePools((byte[])value);
-                        if (pools.TryGetValue(5, out List<uint>? up) && up.Count > 0) featuredWeapon = up[0];
+                        if (pools.TryGetValue(5, out List<uint>? up) && up.Count > 0)
+                        {
+                            featuredWeapon = up[0];
+                            rateUpWeapons = up;
+                        }
                         if (pools.TryGetValue(4, out List<uint>? four)) weaponRateUp = four;
                         break;
                     }
@@ -343,6 +353,7 @@ namespace ElmoSimulator.GameServer.Services
                 WeaponStandard = weaponStandard,
                 WeaponRetired = weaponRetired,
                 WeaponRateUp = weaponRateUp,
+                RateUpWeapons = rateUpWeapons,
                 RateUpElites = rateUpElites,
                 Icon = icon,
             };

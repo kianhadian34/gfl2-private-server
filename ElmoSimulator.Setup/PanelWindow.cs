@@ -179,7 +179,7 @@ public sealed class PanelWindow : Window
             return;
         }
 
-        InstallerService.StepResult result = service.RefreshBanners(folder, line => Say(line, Theme.Muted, 120));
+        InstallerService.StepResult result = service.RefreshClientTables(folder, line => Say(line, Theme.Muted, 120));
         Say(result.Message, result.Ok ? Theme.Muted : Theme.Bad, 20);
         RefreshFacts();
     }
@@ -205,7 +205,7 @@ public sealed class PanelWindow : Window
         // The tables row carries its own action: "Extend banners" sits at the right edge of the value it
         // changes, instead of a floating button between two fact rows (P559).
         var tablesPanel = new DockPanel { LastChildFill = true };
-        Button extend = MakeSmallButton("Extend banners", ExtendBannerWindows);
+        Button extend = MakeSmallButton("Refresh tables", ExtendBannerWindows);
         DockPanel.SetDock(extend, Dock.Right);
         tablesPanel.Children.Add(extend);
         tablesPanel.Children.Add(tablesLine);

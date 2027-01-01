@@ -856,10 +856,10 @@ public sealed class MainWindow : Window
                 InstallerService.StepResult deploy = service.DeployPatcher(target, Log);
                 if (!deploy.Ok) throw new InvalidOperationException(deploy.Message);
 
-                // P551: the banner rail obeys the client's own table windows, and a client update closes them all.
-                // Extending them here is what keeps the back catalogue live without a manual script afterwards.
-                InstallerService.StepResult banners = service.RefreshBanners(target.Path, Log);
-                if (!banners.Ok) Log($"banners: {banners.Message} (the rail will show retail's live set only)");
+                // P551/P601/P602: the banner rail and the future dolls obey the client's own tables, and a
+                // client update resets them. Refresh them here for the selected game folder only.
+                InstallerService.StepResult refreshed = service.RefreshClientTables(target.Path, Log);
+                if (!refreshed.Ok) Log($"tables: {refreshed.Message} (the rail may show retail's live set only)");
 
                 // P594: the HaoPlay SDK calls SteamAPI_RestartAppIfNecessary at sign-in; from a launcher-started
                 // client that opens the Steam-registered install (unpatched), so the export is patched to return

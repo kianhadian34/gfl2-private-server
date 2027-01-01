@@ -283,13 +283,13 @@ internal static class Headless
         }));
     }
 
-    /// <summary>--banners &lt;gameFolder&gt; [out.json] — the same call the panel's "Extend banner windows" makes.</summary>
+    /// <summary>--banners &lt;gameFolder&gt; [out.json] — the same call the panel's "Refresh tables" makes (P551/P601/P602).</summary>
     private static void Banners(string[] args)
     {
         string folder = args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : "";
         var service = new InstallerService();
         var lines = new List<string>();
-        InstallerService.StepResult result = service.RefreshBanners(folder, lines.Add);
+        InstallerService.StepResult result = service.RefreshClientTables(folder, lines.Add);
 
         string outPath = args.LastOrDefault(a => a.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                          ?? "setup-banners.json";
