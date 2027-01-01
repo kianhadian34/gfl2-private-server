@@ -46,7 +46,7 @@ player-facing only (no `Internal`, no `Known not-changed`); the download line is
 (`/releases/download/v<ver>/ElmoSimulator-<ver>.zip`); the five-step update list and the GFL2-folder warning close
 the post. Worked example: the 0.1.38 post.
 
-## 0.1.39 — published 2027-01-01 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,831 B)
+## 0.1.39 — published 2027-01-01, rebuilt 18:45 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,177,879 B)
 
 Covers changes since 0.1.38.
 
@@ -63,6 +63,9 @@ Covers changes since 0.1.38.
   of the game launch escaped uncaught and took the panel down. Launching now tries the normal shell start, falls
   back to a direct start (`UseShellExecute = false`), writes both attempts to the panel log, and shows the error
   in the window instead of closing. (P600; from a user report — not reproduced here.)
+- **The wizard pins the right resource version after a game update.** After a client resource update (seen on
+  Darkwinter 3.0.5400) the setup reader took a stale launcher value and the game then re-downloaded 2 GB from the
+  CDN trying to match it; it now resolves the resource version against the client's own `GameConfig.cfg`. (P600)
 
 ### Internal (not part of the release body)
 
@@ -85,6 +88,9 @@ Covers changes since 0.1.38.
 - P599 — `Connection.cs` diagnostic: `empty-replies.txt` beside the server lists reply names to blank
   (hot-reloaded, inert without the file) — the bistoury that exonerated the lobby payload on the Crew Deck report.
 - P600 — `InstallerService.LaunchGame` → `TryLaunch` helper (shell first, then `UseShellExecute = false`, both
+- P600 — `InstallerService.ReadClientFacts`: the resource pin takes the `config.ini` candidate (`f_ab_v` /
+  `f_r_ab_v`) whose trailing cache component equals the client's `GameConfig.cfg` `CacheResVersion` (the launcher
+  writes `f_ab_v` only at exit, so a just-updated client read as the previous set), falling back to the old order.
   logged, failure returned as a message); `PanelWindow.LaunchGame` → `LaunchGameCore()` wrapped in try/catch.
 - No schema change, no client change.
 
