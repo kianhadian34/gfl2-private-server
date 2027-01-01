@@ -1761,11 +1761,41 @@ public sealed class InstallerService
             clientSource = "build profile";
         }
 
-        string res = ini.GetValueOrDefault("f_ab_v", "");
-        string resSource = "config.ini f_ab_v";
-        if (res.Length == 0)
+        // P600: `f_ab_v` ("installed resource version") lags — the launcher writes it only at exit, so a
+        // client that has just finished a resource update still reads as the previous set. Measured after
+        // the Darkwinter 3.0.5400 update (2027-01-01): f_ab_v 3.0.5400.15383.29578 while the client's own
+        // GameConfig.cfg already said CacheResVersion 31046, config.ini f_r_ab_v named 3.0.5400.15998.31046
+        // and the client's title bar read 3.0.5400.15998.31046.3525. The run-server.cmd built from the
+        // stale value made the client treat its fresh resources as wrong and re-download 2 GB from the
+        // CDN. Pick the config.ini candidate whose trailing cache component matches the client's own
+        // CacheResVersion instead of trusting f_ab_v blindly.
+        Dictionary<string, string> gameConfig = ReadGameConfig(Path.Combine(data, "GameConfig.cfg"));
+        string cacheTail = "";
+        if (gameConfig.TryGetValue("CacheResVersion", out string? configCacheRes))
+            cacheTail = configCacheRes.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+
+        string installedRes = ini.GetValueOrDefault("f_ab_v", "");
+        string offeredRes = ini.GetValueOrDefault("f_r_ab_v", "");
+        string res = "";
+        string resSource = "";
+        if (installedRes.Length > 0 && (cacheTail.Length == 0 || installedRes.EndsWith("." + cacheTail, StringComparison.Ordinal)))
         {
-            res = ini.GetValueOrDefault("f_r_ab_v", "");
+            res = installedRes;
+            resSource = "config.ini f_ab_v";
+        }
+        else if (offeredRes.Length > 0 && (cacheTail.Length == 0 || offeredRes.EndsWith("." + cacheTail, StringComparison.Ordinal)))
+        {
+            res = offeredRes;
+            resSource = "config.ini f_r_ab_v (matches GameConfig CacheResVersion)";
+        }
+        else if (installedRes.Length > 0)
+        {
+            res = installedRes;
+            resSource = "config.ini f_ab_v (cache mismatch)";
+        }
+        else if (offeredRes.Length > 0)
+        {
+            res = offeredRes;
             resSource = "config.ini f_r_ab_v";
         }
 
@@ -1776,16 +1806,14 @@ public sealed class InstallerService
         // the client obeyed, downloaded that 2 GB resource pack from the CDN, and after the restart handed
         // itself to Steam (the version gate) — so the game left the patched copy. Read the game's own
         // `GameConfig.cfg` (`key:value` lines) before falling back to the profile constants.
-        Dictionary<string, string> gameConfig = ReadGameConfig(Path.Combine(data, "GameConfig.cfg"));
-
         if (res.Length == 0
             && gameConfig.TryGetValue("CodeResVersion", out string? configCodeRes)
-            && gameConfig.TryGetValue("CacheResVersion", out string? configCacheRes))
+            && cacheTail.Length > 0)
         {
             // `3.0.5388.0.15706` + `3.0.5388.0.30356` -> `3.0.5388.15706.30356` (the shape the launcher's
             // config.ini names in `f_r_ab_v` and the official client_res_v1 reports).
             string[] codeParts = configCodeRes.Split('.', StringSplitOptions.RemoveEmptyEntries);
-            string[] cacheParts = configCacheRes.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            string[] cacheParts = configCacheRes!.Split('.', StringSplitOptions.RemoveEmptyEntries);
             if (codeParts.Length >= 4 && cacheParts.Length >= 4)
             {
                 res = $"{codeParts[0]}.{codeParts[1]}.{codeParts[2]}.{codeParts[^1]}.{cacheParts[^1]}";
