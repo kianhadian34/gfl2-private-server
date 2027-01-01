@@ -1761,66 +1761,42 @@ public sealed class InstallerService
             clientSource = "build profile";
         }
 
-        // P600: `f_ab_v` ("installed resource version") lags — the launcher writes it only at exit, so a
-        // client that has just finished a resource update still reads as the previous set. Measured after
-        // the Darkwinter 3.0.5400 update (2027-01-01): f_ab_v 3.0.5400.15383.29578 while the client's own
-        // GameConfig.cfg already said CacheResVersion 31046, config.ini f_r_ab_v named 3.0.5400.15998.31046
-        // and the client's title bar read 3.0.5400.15998.31046.3525. The run-server.cmd built from the
-        // stale value made the client treat its fresh resources as wrong and re-download 2 GB from the
-        // CDN. Pick the config.ini candidate whose trailing cache component matches the client's own
-        // CacheResVersion instead of trusting f_ab_v blindly.
+        // P600: the in-game title bar reads `Ver:3.0.5400.15998.31046.3525` — client . CodeResVersion last .
+        // CacheResVersion last . DownlodBinaryData. The client compares the server's ELMO_RES_VERSION against
+        // that string, so the pin must be built from the same two GameConfig.cfg fields. config.ini cannot be
+        // trusted for it: `f_ab_v` ("installed resource version") is written by the launcher only at exit, so a
+        // client that has just finished a resource update still reports the PREVIOUS set there (Darkwinter
+        // 3.0.5400 update, 2027-01-01: f_ab_v 3.0.5400.15383.29578 while GameConfig.cfg said CodeResVersion
+        // 3.0.5400.0.15998 / CacheResVersion 3.0.5400.0.31046 and the client showed 3.0.5400.15998.31046.3525).
+        // The stale pin made the client treat its fresh resources as wrong and re-download 2 GB from the CDN.
+        // GameConfig.cfg is what the client itself loads; config.ini is read only when it has no answer.
         Dictionary<string, string> gameConfig = ReadGameConfig(Path.Combine(data, "GameConfig.cfg"));
-        string cacheTail = "";
-        if (gameConfig.TryGetValue("CacheResVersion", out string? configCacheRes))
-            cacheTail = configCacheRes.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
 
-        string installedRes = ini.GetValueOrDefault("f_ab_v", "");
-        string offeredRes = ini.GetValueOrDefault("f_r_ab_v", "");
         string res = "";
         string resSource = "";
-        if (installedRes.Length > 0 && (cacheTail.Length == 0 || installedRes.EndsWith("." + cacheTail, StringComparison.Ordinal)))
+        if (gameConfig.TryGetValue("CodeResVersion", out string? configCodeRes)
+            && gameConfig.TryGetValue("CacheResVersion", out string? configCacheRes))
         {
-            res = installedRes;
-            resSource = "config.ini f_ab_v";
-        }
-        else if (offeredRes.Length > 0 && (cacheTail.Length == 0 || offeredRes.EndsWith("." + cacheTail, StringComparison.Ordinal)))
-        {
-            res = offeredRes;
-            resSource = "config.ini f_r_ab_v (matches GameConfig CacheResVersion)";
-        }
-        else if (installedRes.Length > 0)
-        {
-            res = installedRes;
-            resSource = "config.ini f_ab_v (cache mismatch)";
-        }
-        else if (offeredRes.Length > 0)
-        {
-            res = offeredRes;
-            resSource = "config.ini f_r_ab_v";
-        }
-
-        // P585: a Steam install has no launcher `config.ini` — Steam owns the version — so both the resource and
-        // the binary pin fell to the build-profile constants, which are OLDER than the Steam client. Steam's own
-        // `GameConfig.cfg` reads CodeResVersion 3.0.5388.0.15706 / CacheResVersion 3.0.5388.0.30356 /
-        // DownlodBinaryData 3.0.5388.3440, while the fallback advertised 3.0.5388.15383.29764 / 3.0.5388.3378:
-        // the client obeyed, downloaded that 2 GB resource pack from the CDN, and after the restart handed
-        // itself to Steam (the version gate) — so the game left the patched copy. Read the game's own
-        // `GameConfig.cfg` (`key:value` lines) before falling back to the profile constants.
-        if (res.Length == 0
-            && gameConfig.TryGetValue("CodeResVersion", out string? configCodeRes)
-            && cacheTail.Length > 0)
-        {
-            // `3.0.5388.0.15706` + `3.0.5388.0.30356` -> `3.0.5388.15706.30356` (the shape the launcher's
-            // config.ini names in `f_r_ab_v` and the official client_res_v1 reports).
+            // `3.0.5388.0.15706` + `3.0.5388.0.30356` -> `3.0.5388.15706.30356` — the shape of the launcher's
+            // `f_ab_v`/`f_r_ab_v` and the official client_res_v1, and of the client's own Ver string.
             string[] codeParts = configCodeRes.Split('.', StringSplitOptions.RemoveEmptyEntries);
-            string[] cacheParts = configCacheRes!.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            string[] cacheParts = configCacheRes.Split('.', StringSplitOptions.RemoveEmptyEntries);
             if (codeParts.Length >= 4 && cacheParts.Length >= 4)
             {
                 res = $"{codeParts[0]}.{codeParts[1]}.{codeParts[2]}.{codeParts[^1]}.{cacheParts[^1]}";
                 resSource = "GameConfig.cfg CodeResVersion/CacheResVersion";
             }
         }
-
+        if (res.Length == 0)
+        {
+            res = ini.GetValueOrDefault("f_ab_v", "");
+            resSource = "config.ini f_ab_v";
+        }
+        if (res.Length == 0)
+        {
+            res = ini.GetValueOrDefault("f_r_ab_v", "");
+            resSource = "config.ini f_r_ab_v";
+        }
         string binary = gameConfig.GetValueOrDefault("DownlodBinaryData", "");
         if (res.Length == 0) resSource = "none";
 
@@ -2058,6 +2034,17 @@ public sealed class InstallerService
         {
             StepResult banners = RefreshBanners(gameFolder, log);
             if (!banners.Ok) log($"banners: {banners.Message}");
+        }
+
+        // P600: a client update rewrites its GameConfig.cfg (and the launcher's config.ini lags it by a
+        // session), so pins written at install go stale — the stale resource pin is what made the client
+        // re-download 2 GB from the CDN. Re-derive the pins from the client's own files and rewrite
+        // run-server.cmd at every start, so a stale pin cannot survive a restart.
+        if (LoadLastFolder() is { Length: > 0 } pinFolder && Directory.Exists(pinFolder)
+            && Inspect(pinFolder) is { } pinGame)
+        {
+            StepResult pins = WriteRunScript(pinGame, GamePort, log);
+            if (!pins.Ok) log($"pin refresh: {pins.Message}");
         }
 
         string script = Path.Combine(InstallRoot, "run-server.cmd");

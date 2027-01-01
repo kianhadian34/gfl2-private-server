@@ -46,7 +46,7 @@ player-facing only (no `Internal`, no `Known not-changed`); the download line is
 (`/releases/download/v<ver>/ElmoSimulator-<ver>.zip`); the five-step update list and the GFL2-folder warning close
 the post. Worked example: the 0.1.38 post.
 
-## 0.1.39 — published 2027-01-01, rebuilt 18:45 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,177,879 B)
+## 0.1.39 — published 2027-01-01, rebuilt 18:57 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,855 B)
 
 Covers changes since 0.1.38.
 
@@ -88,9 +88,10 @@ Covers changes since 0.1.38.
 - P599 — `Connection.cs` diagnostic: `empty-replies.txt` beside the server lists reply names to blank
   (hot-reloaded, inert without the file) — the bistoury that exonerated the lobby payload on the Crew Deck report.
 - P600 — `InstallerService.LaunchGame` → `TryLaunch` helper (shell first, then `UseShellExecute = false`, both
-- P600 — `InstallerService.ReadClientFacts`: the resource pin takes the `config.ini` candidate (`f_ab_v` /
-  `f_r_ab_v`) whose trailing cache component equals the client's `GameConfig.cfg` `CacheResVersion` (the launcher
-  writes `f_ab_v` only at exit, so a just-updated client read as the previous set), falling back to the old order.
+- P600 — `InstallerService.ReadClientFacts`: the resource pin is built from the client's own `GameConfig.cfg`
+  `CodeResVersion`/`CacheResVersion` (the two fields the client's `Ver:` string is made of: 3.0.5400.15998.31046.3525),
+  `config.ini` only when that is missing; `StartServer` re-derives the pins and rewrites `run-server.cmd` at every
+  start, so a stale pin cannot survive a restart.
   logged, failure returned as a message); `PanelWindow.LaunchGame` → `LaunchGameCore()` wrapped in try/catch.
 - No schema change, no client change.
 
