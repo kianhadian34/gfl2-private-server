@@ -190,7 +190,10 @@ namespace ElmoSimulator.GameServer.Handlers
 
         public override void HandleGuildApplyList(CS_GuildApplyList request, Connection connection)
         {
-
+            // P600: empty handler left CS_GuildApplyList (21912) unanswered on every login.
+            // Retail's own SC_GuildApplyList is a 0-byte message when there is nothing to
+            // list (steam6 capture) -- answer with the empty instance.
+            connection.Send(new SC_GuildApplyList());
         }
 
         public override void HandleGetGuildScoreRank(CS_GetGuildScoreRank request, Connection connection)

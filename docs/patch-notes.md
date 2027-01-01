@@ -16,6 +16,55 @@ Publishing: rebuild `dist\ElmoSimulator-<ver>` (`scripts/build-release.ps1`, the
 `handoff-release.md` §2), update the hashes in that document, then `gh release create v<ver> … --notes-file`
 with this section's body.
 
+## 0.1.39 — published 2027-01-01 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,831 B)
+
+Covers changes since 0.1.38.
+
+### Fixed
+
+- **Doll accessories now stay on after a relaunch.** A doll's Headwear / Top / Legwear choice used to come back
+  on the costume's default combination every time the game was restarted. The server now saves the accessory
+  state wherever the client sends it — the refitting room, the Crew Deck / lobby outfit change
+  (`CS_LobbyGunCostumeParts`) and the deck's doll edit (`CS_LobbySetGun`, which had no handler at all) — and the
+  login doll list now carries the per-costume accessory map the client actually reads (`SC_Guns.GDJOKNOBNBM`);
+  without that map the saved value was on the wire but ignored. (P598; verified in game 2026-12-31.)
+- **The setup window no longer vanishes on a failed game launch.** On the Darkwinter 3.0.5400 standalone one user
+  reported pressing *Launch game* and the window closing at once with the game never starting — an exception out
+  of the game launch escaped uncaught and took the panel down. Launching now tries the normal shell start, falls
+  back to a direct start (`UseShellExecute = false`), writes both attempts to the panel log, and shows the error
+  in the window instead of closing. (P600; from a user report — not reproduced here.)
+
+### Internal (not part of the release body)
+
+- `GunHandler.SaveGunCostume` → `internal static` and reused by `LobbyHandler` (which now takes
+  `ElmoSimulatorDbContext`); `LobbyHandler.HandleLobbyGunCostumeParts` (29138) saves instead of only acking;
+  new `LobbyHandler.HandleLobbySetGun` (29164) saves each `{gunId, costumeId, costumeParts}` and answers an
+  empty `SC_LobbySetGun` (its three maps have no retail sample).
+- `GunHandler.BuildRoster` fills `SC_Guns.GDJOKNOBNBM[costumeId] = costumeParts` for dolls with non-zero parts —
+  the shape retail's own `SC_Guns` has (steam6 capture, id 11101). `SC_Guns`' f3 `IOEOJAFMAMG` (map<uint,Gun>)
+  and f4 `EBNELAOPLIE` (map<uint,uint>) remain empty/unread.
+- P599 — the only three client requests a session never got an answer for all had empty handlers:
+  `CS_SupportChip` (22061, 2× per login/deck entry) → `SC_SupportChip` retail's 881 B payload (steam6);
+  `CS_GuildApplyList` (21912) → empty `SC_GuildApplyList` (retail's own reply is 0 B);
+  `CS_NrtPvpInfo` (11505) → `SC_NrtPvpInfo` retail's 11 147 B payload (an empty one NREs the client's message
+  dispatcher — observed, then gone). `SC_RedDotInfo` (29901) was a 0-byte reply → retail's 68 B map (crewdeck
+  capture). Measured: the per-session dispatcher `NullReferenceException` (CFGLMEJGMJM) is gone.
+- P599 — `SC_LobbyGetGunSetting` (login push and 29163) marks the first 6 owned dolls as deployed
+  (`PFPHNDEDJHN`, `CCBCONIHDAJ { DLFGGGMMBKA, EndTime }`), the slot model retail's reply shows (the list order is
+  the slot order; the deck's own tutorial text: "the Dolls in the first 6 slots are considered [Affinity Dolls]").
+- P599 — `Connection.cs` diagnostic: `empty-replies.txt` beside the server lists reply names to blank
+  (hot-reloaded, inert without the file) — the bistoury that exonerated the lobby payload on the Crew Deck report.
+- P600 — `InstallerService.LaunchGame` → `TryLaunch` helper (shell first, then `UseShellExecute = false`, both
+  logged, failure returned as a message); `PanelWindow.LaunchGame` → `LaunchGameCore()` wrapped in try/catch.
+- No schema change, no client change.
+
+### Known not-changed (avoid support questions)
+
+- Crew Deck buttons (Report 2) — **still open**: pressing F3 (Doll Deployment) wedges the deck; every lobby reply
+  was exonerated by bisect and client-swap (P596/P599), and the crash is a client-side `NullReferenceException`
+  inside a screen helper (`ACCCEAGAFKP.EKFEIMLPFKM` on the updated 3.0.5388.15998 client). Not fixed in 0.1.39.
+- Story-cinematic loop on a uid 2 account — open, P597.
+
 ## 0.1.38 — published 2026-12-30 (tag `v0.1.38` · `dist\ElmoSimulator-0.1.38.zip`, 383,148,908 B)
 
 Covers everything since 0.1.37.

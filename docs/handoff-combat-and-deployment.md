@@ -200,6 +200,16 @@ matter. `f52`/`f59`/`f60` are ring bookkeeping, same low value.
 
 **6. Class-group coverage** — 7 of 68 groups exercised, all consistent. This is sampling breadth, not an open question.
 
+**7. OPEN (P597) — the story-stage loop.** A Darkwinter `3.0.5400` player is stuck in chapter 1's story-line stage
+`SL-1-1` (**10183**, `us/StageData` `f35 CutScene_Airship`): their server log shows `CS_StageStart { 10183 }` three
+times 5–6 s apart, `SC_StageStart` answered each time, **`CS_StageInto` never sent**, only a repeated 842-B
+`CS_ClientDataUpload` in between — i.e. the client replays the cutscene and restarts the stage. Two candidate
+directions: (a) our `SC_StageStart` carries `formationId` + `needSyncFormation` while retail's captured reply
+(`steam3.0-5388-battle.pcap`, 10305) has neither, and the client never asks `CS_StageUsableGuns` 10300 first (retail
+asks it right before 10304); (b) the account was a **uid 2** with no starter snapshot (see Phase 597 §The uid 2
+account). Needs the player's `Player.log` and a fresh-uid-1 reproduction. Detail: audit P597, `docs/handoff-release.md`
+§4 open items.
+
 ---
 
 ## 6. Traps that have already cost phases — do not repeat

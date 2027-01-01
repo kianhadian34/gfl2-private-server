@@ -41,6 +41,46 @@ namespace ElmoSimulator.Common.Networking
             MsgId.MsgScRecordStatisticUpdate
         ];
 
+        /// <summary>
+        /// P599 diagnostic: every protobuf message name listed one per line in <c>empty-replies.txt</c> next to
+        /// the server (the Server folder) is sent as an all-default instance instead of its real body. Used to
+        /// bisect which deck-entry reply the Crew Deck client chokes on; the file is re-read whenever its
+        /// timestamp changes, and its absence means the filter is off.
+        /// </summary>
+        private static readonly object EmptyReplyLock = new();
+        private static HashSet<string>? emptyReplyTypes;
+        private static DateTime emptyReplyStamp;
+
+        private static HashSet<string> EmptyReplyTypes()
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "empty-replies.txt");
+            DateTime stamp;
+            try
+            {
+                stamp = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+            }
+            catch
+            {
+                return [];
+            }
+
+            lock (EmptyReplyLock)
+            {
+                if (emptyReplyTypes is not null && stamp == emptyReplyStamp) return emptyReplyTypes;
+
+                emptyReplyStamp = stamp;
+                emptyReplyTypes = stamp == DateTime.MinValue
+                    ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    : new HashSet<string>(
+                        File.ReadAllLines(path)
+                            .Select(line => line.Trim())
+                            .Where(line => line.Length > 0 && !line.StartsWith('#')),
+                        StringComparer.OrdinalIgnoreCase);
+
+                return emptyReplyTypes;
+            }
+        }
+
         public string Id { get; } = client.Client.RemoteEndPoint!.ToString()!;
 
         public void Run()
@@ -335,6 +375,13 @@ namespace ElmoSimulator.Common.Networking
                             $"Cannot send null protobuf message at index {index}.",
                             nameof(messages)
                         );
+                    }
+
+                    HashSet<string> emptyTypes = EmptyReplyTypes();
+                    if (emptyTypes.Count > 0 && emptyTypes.Contains(message.Descriptor.Name)
+                        && Activator.CreateInstance(message.GetType()) is IMessage empty)
+                    {
+                        message = empty;
                     }
 
                     if (!MsgIdResolver.TryGetRawMsgId(message, out ushort rawMsgId))

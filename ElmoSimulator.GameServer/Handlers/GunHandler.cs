@@ -68,6 +68,15 @@ namespace ElmoSimulator.GameServer.Handlers
             foreach (GunEntity gun in inventoryService.GetPlayerInventory<GunEntity>(connection.Account.Uid))
             {
                 scGuns.Guns.Add(gun.ToProtoGunCharacter(tableService));
+
+                // P598: retail's own SC_Guns (steam6 capture) carries the accessory selection twice — on the
+                // doll (`Gun.costume_parts`, f54) *and* as a per-costume map `f2 GDJOKNOBNBM[costumeId] = parts`
+                // for exactly the dolls whose parts are non-zero (five entries there: 1104402→273, 1104201→273,
+                // 1103403→305, 1106901→273, 1107701→273, each equal to that doll's own f54). Leaving the map
+                // empty is why the refitting room came back on the costume's default combination after a
+                // relaunch even though f54 was right on the wire (P157/P598).
+                if (gun.CostumeParts != 0 && gun.CostumeId != 0)
+                    scGuns.GDJOKNOBNBM[gun.CostumeId] = gun.CostumeParts;
             }
 
             return scGuns;
@@ -1047,7 +1056,7 @@ namespace ElmoSimulator.GameServer.Handlers
         public override void HandleGunCostume(CS_GunCostume request, Connection connection)
         {
             // The costume message carries no parts: switching outfit leaves the accessory selection alone.
-            SaveGunCostume(connection, request.GunId, request.CostumeId, null);
+            SaveGunCostume(inventoryService, db, connection, request.GunId, request.CostumeId, null);
 
             connection.Send(new SC_GunCostume
             {
@@ -1058,7 +1067,7 @@ namespace ElmoSimulator.GameServer.Handlers
 
         public override void HandleGunCostumeParts(CS_GunCostumeParts request, Connection connection)
         {
-            SaveGunCostume(connection, request.GunId, request.CostumeId, request.CostumeParts);
+            SaveGunCostume(inventoryService, db, connection, request.GunId, request.CostumeId, request.CostumeParts);
 
             connection.Send(new SC_GunCostumeParts
             {
@@ -1074,7 +1083,13 @@ namespace ElmoSimulator.GameServer.Handlers
         /// echoing the request back without saving leaves every doll in its default outfit on the next launch
         /// (P156).
         /// </summary>
-        private void SaveGunCostume(Connection connection, uint gunId, uint costumeId, uint? costumeParts)
+        /// <remarks>
+        /// P598: static with its dependencies passed in, so the lobby's own copy of this write
+        /// (<c>LobbyHandler.HandleLobbyGunCostumeParts</c>, 29138) goes through the same validation instead of a
+        /// second copy of the rules.
+        /// </remarks>
+        internal static void SaveGunCostume(IInventoryService inventoryService, ElmoSimulatorDbContext db,
+            Connection connection, uint gunId, uint costumeId, uint? costumeParts)
         {
             if (connection.Account is null) return;
             uint uid = connection.Account.Uid;

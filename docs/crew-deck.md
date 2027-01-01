@@ -1,9 +1,11 @@
 # The Crew Deck — the player avatar
 
-**Status: default fixed in 0.1.38 (P581), verified in game 2026-12-29 — but a 0.1.38 user report says the Crew
-Deck is now unusable: all the bottom buttons do nothing and there is no way back to the main menu (Report 2
-below, OPEN).** Entering the Crew Deck spawns the **Commander** (`MPFFENCOPFP` 0) instead of Basti `1071`. The
-`Switch` / `ClotheChange` handlers remain echo-only: nothing is stored per account yet.
+**Status: default fixed in 0.1.38 (P581), verified in game 2026-12-29. Report 2 (0.1.38 user: the deck's buttons are
+dead and the main menu is unreachable) was investigated in Phase 596 and is ON HOLD — it is not P581 and not P594:
+the deck survives F1 (the Crew Deck builder) and F2, and dies on F3, a doll-list panel, with a client-side
+`NullReferenceException at OPONGKPNAGB.FOEFOENFEIL()`; no button sends the server anything.** Entering the Crew Deck
+spawns the **Commander** (`MPFFENCOPFP` 0) instead of Basti `1071`. The `Switch` / `ClotheChange` handlers remain
+echo-only: nothing is stored per account yet.
 
 ## The report (Phase 580)
 
@@ -103,3 +105,75 @@ the next session has to reproduce it on a fresh 0.1.38 install and read the logs
   `Key already exists in map` / `Curl error 52: Empty reply from server` signatures the operator's 19:09 log
   carried (×19 and ×14) and any `NullReferenceException` in the lobby UI handlers.
 - Compare against 0.1.37 (same account, same client) — the report says "now", i.e. it worked before 0.1.38.
+
+---
+
+## Report 2 — the investigation so far (Phase 596, ON HOLD)
+
+Reproduced on the operator's Desktop install (Haoplay 3.0.5388, `F:\EXILIUM`, server 0.1.38). The audit chapter is
+`audit/06-phases-241-332.md` **Phase 596**; this is the working summary.
+
+**Verdict so far:** neither suspect above holds. The deck survives **F1** — the Crew Deck builder (rooms + `Build
+Checklist`) — and **F2** (cafe cup) does nothing; **F3** kills the deck: one `NullReferenceException at
+OPONGKPNAGB.FOEFOENFEIL()` through `DDPNKFJPEGN.GFKIMALFIOA ← MOBCBGPEBJM ← … ← AKPOGALKKAP+… ← AJHPEFAGAJL.Update ←
+GameRoot.Update` (a UI update chain, not packet dispatch), then nothing is clickable. **No button sends a request**
+— the socket only carries `CsSync` from deck entry to exit.
+
+| test | server | result |
+|---|---|---|
+| avatar 0 (P581) vs 1071 (Basti) | my build with `MPFFENCOPFP = 1071` | same NRE — the avatar id is not the trigger |
+| P594 `steam_api64` bypass | — | no `steam_api64.dll` exists under `F:\EXILIUM`; cannot be in play |
+| regression? | — | the lobby family came whole from upstream NTRSimulator; nothing here ever touched it |
+| stock 0.1.38 release DLLs | `GameServer cc3d575a…` + `Common fcb417c9…` | F1 opens the builder, exit OK; F2 nothing; **F3 → NRE** |
+
+**What F3 is:** the last 25 `Player.log` blocks before the NRE are `Rebind Animator …` for Mayling, the Commander
+and **11 owned dolls** (Faye 1043, Sabrina 1029, Nagant 1026, Welrod 1063, Littara 1038, Ullrid 1037, Clukay 1052,
+Colphne 1009, Qiongjiu 1027, Cheeta 1024, Charolic 1001) — a **doll-list panel** that instantiates models; the NRE
+fires partway through it.
+
+**Not the wedge but still wrong at every deck entry:** 1× `ArgumentOutOfRangeException … index` and N×
+`NullReferenceException at KPJJLPIEOIE.HLBFLBHEBID(HDAEMKGFKKJ)` in the dispatcher (the P578 signature). Not that
+poison — no `Guns` row has `RemouldCoreLevel = 0` — and it also occurs in a session that never entered the deck.
+
+**Suspects, in order** (detail and the retail payload-size table in Phase 596):
+
+1. **29116 `SC_LobbyCharacterInfo`** — hardcoded 62-entry map (dolls 1001–1078, `…301` only, all true) and an empty
+   `NKDBHMMPFOO`; `LobbyGunStoryData` has **268** story ids (10010301–10840304, four per doll).
+2. **29163 `SC_LobbyGetGunSetting`** — per-doll record leaves `PFPHNDEDJHN`/`PFIECLBKOMF` 0 and the nested
+   `CCBCONIHDAJ` unset; 17 of the 24 `CostumeId`s have no `CostumeData` row (documented as expected in `GachaHandler`).
+3. **29519 `SC_LobbyCustomizeRoomInfo`** — `EGOMNOLAAID` carries only `KFJDLALJNDI = PhaseNone`.
+4. The cafe pair (`CookingInfo` 2 B vs retail 390 B, `GetCafeInfo` 86 vs 357) — F2's dead button, separate from F3.
+
+**To resume:** re-add the `ELMO_EMPTY_REPLIES` hook in `Connection.BuildBasePackets` (snippet in Phase 596), start the
+server with the variable set by hand (the panel does not pass it — the one attempt at 21:13:56 lost it that way),
+then deck → F3 with `ELMO_EMPTY_REPLIES=SC_LobbyCharacterInfo`, then `SC_LobbyGetGunSetting`, then
+`SC_LobbyCustomizeRoomInfo`. If none moves it: retail 3.0.5388 capture of the deck entry + one button press, diffed
+with `tools/gf2cap` / `tools/replay`.
+
+**Blocked on:** in-game steps need the client in the foreground (`tools/gamedrv` uses real SendInput with
+`SetForegroundWindow`) — not possible while the operator is using the PC.
+
+---
+
+## Round 2 of Report 2 (Phase 599, 2026-01-01) — payload exonerated, three dead handlers fixed, still OPEN
+
+Bisected with `Server\empty-replies.txt` (hot-reloaded): blanking `SC_LobbyGetGunSetting`, the six-reply group
+(character/buff/cafe/cooking/plant/durability), all 23 deck-entry replies (tutorial info included — that
+restarts the deck tutorial), `SC_Guns`, and `SC_DormInfo` **never** stopped the F3 crash. Blanking
+`SC_Index`/`SC_SystemUnlocks`/counters/chapters/adjutant locked the entire main menu
+(`SC_SystemUnlocks` is the lock state) — reverted immediately; never blank that family.
+
+The Haoplay client was then updated by the launcher to the Steam resource build (3.0.5388.15998 / tables
+1245937 / binary 3525); the panel's game folder and the server pins were switched to it (server downloaded
+tables 1245937). **F3 still crashes**, with the new build's symbols: `ACCCEAGAFKP.EKFEIMLPFKM()` ←
+`JFIGBIAGMCB.*` ← `PGDIGBMEEKM.*` (screen manager) ← `GameRoot.Update`. The same helper NREs **6× after every
+screen/asset load** (24× a session, also at the main menu) — a screen-widget refresh fault, not a deck one.
+
+Fixed this phase (deployed `GameServer.dll 49edf43990f8…`): the only three unanswered `CS_*` per session —
+`CS_SupportChip` 22061 (now retail's 881 B `SC_SupportChip`), `CS_GuildApplyList` 21912 (empty), `CS_NrtPvpInfo`
+11505 (now retail's 11 147 B `SC_NrtPvpInfo`; an empty one had added a dispatcher NRE) — and `SC_RedDotInfo`
+29901 (was a 0-byte reply, now retail's 68 B map). None of it moved F3 yet.
+
+Open leads: `SC_LobbyGetSchemeV2` 105 B vs retail 286 B; `SC_LobbyPartyInfo` 1842 vs 2666 B;
+`SC_LobbyCharacterInfo` hardcoded map vs retail's sparse 301–304 story map; the 6-per-refresh NRE;
+600× `SC_NewGunWeapon` pushed per login (retail never). Audit: `audit/06-phases-241-332.md` Phase 599.

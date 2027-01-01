@@ -3,12 +3,13 @@ using ElmoSimulator.Common.Proto;
 using System.Linq;
 using Serilog;
 using ElmoSimulator.GameServer.Services;
+using ElmoSimulator.Database.Core;
 using ElmoSimulator.Database.Entities;
 using System;
 
 namespace ElmoSimulator.GameServer.Handlers
 {
-    public sealed class LobbyHandler(IInventoryService inventoryService) : LobbyHandlerBase
+    public sealed class LobbyHandler(IInventoryService inventoryService, ElmoSimulatorDbContext db) : LobbyHandlerBase
     {
         int lobbyGetBuildInfoCount;
 
@@ -1148,16 +1149,11 @@ namespace ElmoSimulator.GameServer.Handlers
             // GunData (1001-1078) unconditionally, so the client treated unowned dolls as part of the
             // player's set -- an unowned doll (e.g. 1024 Cheeta) showed up in the crew-deck roster.
             SC_LobbyGetGunSetting response = new SC_LobbyGetGunSetting();
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            int entryIndex = 0;
             foreach (GunEntity gun in inventoryService.GetPlayerInventory<GunEntity>(connection.Account.Uid))
             {
-                response.Guns.Add(new JBHAOOEHJOO
-                {
-                    GunId = gun.GunId,
-                    CostumeId = gun.CostumeId,
-                    CostumeParts = gun.CostumeParts,
-                    PFPHNDEDJHN = 0,
-                    PFIECLBKOMF = 0,
-                });
+                response.Guns.Add(BuildLobbyGunSettingEntry(gun, entryIndex++, now));
             }
 
             Log.Information("LobbyGetGunSetting: uid {Uid} returning {Count} owned dolls [{Ids}]",
@@ -1177,6 +1173,8 @@ namespace ElmoSimulator.GameServer.Handlers
         internal static SC_LobbyGetGunSetting BuildGunSetting(IInventoryService inventoryService, uint uid)
         {
             SC_LobbyGetGunSetting response = new();
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            int entryIndex = 0;
 
             foreach (GunEntity gun in inventoryService.GetPlayerInventory<GunEntity>(uid))
             {
@@ -1186,17 +1184,42 @@ namespace ElmoSimulator.GameServer.Handlers
                     continue;
                 }
 
-                response.Guns.Add(new JBHAOOEHJOO
-                {
-                    GunId = gun.GunId,
-                    CostumeId = gun.CostumeId,
-                    CostumeParts = gun.CostumeParts,
-                    PFPHNDEDJHN = 0,
-                    PFIECLBKOMF = 0,
-                });
+                response.Guns.Add(BuildLobbyGunSettingEntry(gun, entryIndex++, now));
             }
 
             return response;
+        }
+
+        /// <summary>How many owned dolls retail marks as deployed in <c>SC_LobbyGetGunSetting</c> (P599).</summary>
+        private const int DeployedDollCount = 6;
+
+        /// <summary>
+        /// One entry of <c>SC_LobbyGetGunSetting</c>.
+        /// </summary>
+        /// <remarks>
+        /// P599: retail's own reply (the 2026-12-31 crew-deck capture) carries <c>PFPHNDEDJHN</c> (a unix
+        /// timestamp) and the nested <c>CCBCONIHDAJ { end_time }</c> on <b>exactly six</b> owned dolls — the
+        /// <b>Affinity Dolls 6/6</b> the "Doll Deployment" (F3) panel prints — and <c>PFIECLBKOMF</c> (=101) on
+        /// one other doll. Ours sent zeros and no nested message; F3 is the panel that throws on this build.
+        /// </remarks>
+        private static JBHAOOEHJOO BuildLobbyGunSettingEntry(GunEntity gun, int index, long now)
+        {
+            JBHAOOEHJOO entry = new()
+            {
+                GunId = gun.GunId,
+                CostumeId = gun.CostumeId,
+                CostumeParts = gun.CostumeParts,
+                PFPHNDEDJHN = 0,
+                PFIECLBKOMF = 0,
+            };
+
+            if (index < DeployedDollCount)
+            {
+                entry.PFPHNDEDJHN = now;
+                entry.CCBCONIHDAJ = new ECBDAHACALM { EndTime = now + 900 };
+            }
+
+            return entry;
         }
 
         /// <summary>
@@ -1220,9 +1243,44 @@ namespace ElmoSimulator.GameServer.Handlers
             return ids;
         }
 
+        /// <summary>
+        /// The lobby's own outfit/accessory write (29138). The request carries the doll, its costume and the
+        /// accessory bitfield exactly like the refitting room's <c>CS_GunCostumeParts</c>, but the reply is an
+        /// empty message — there is nothing to echo it back in.
+        /// </summary>
+        /// <remarks>
+        /// P598: this used to be an ack and nothing else, so a change that came through here (the deck's doll
+        /// edit, the AVG-duo skin swap — <c>instant-dorm-lobby-packet-order.md</c> seq 185/189) never reached
+        /// <c>Guns.CostumeId</c> / <c>Guns.CostumeParts</c> and was gone at the next launch. It now saves
+        /// through the refitting room's own <see cref="GunHandler.SaveGunCostume"/> rules.
+        /// </remarks>
         public override void HandleLobbyGunCostumeParts(CS_LobbyGunCostumeParts request, Connection connection)
         {
+            GunHandler.SaveGunCostume(inventoryService, db, connection, request.GunId, request.CostumeId,
+                request.CostumeParts);
+
             connection.Send(new SC_LobbyGunCostumeParts());
+        }
+
+        /// <summary>
+        /// P598: the deck's per-doll costume/accessory set (29164) had no override at all — the generated base
+        /// threw <c>NotImplementedException</c>, the dispatcher swallowed it and the client waited for a reply
+        /// that never came. Each entry is { gunId, costumeId, costumeParts, PFIECLBKOMF }: the first three are
+        /// saved like every other outfit write; the reply's maps are left empty (no captured retail sample).
+        /// </summary>
+        public override void HandleLobbySetGun(CS_LobbySetGun request, Connection connection)
+        {
+            foreach (CS_LobbySetGun.Types.NKAAJGFLLKK entry in request.GKGDNPEIDHJ)
+            {
+                GunHandler.SaveGunCostume(inventoryService, db, connection, entry.GunId, entry.CostumeId,
+                    entry.CostumeParts);
+            }
+
+            Log.Information("LobbySetGun: uid {Uid} set {Count} doll(s) [{Ids}]",
+                connection.Account?.Uid ?? 0, request.GKGDNPEIDHJ.Count,
+                string.Join(",", request.GKGDNPEIDHJ.Select(entry => entry.GunId)));
+
+            connection.Send(new SC_LobbySetGun());
         }
 
         public override void HandleLobbyWatchAvgDuo(CS_LobbyWatchAvgDuo request, Connection connection)

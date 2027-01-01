@@ -2081,14 +2081,44 @@ public sealed class InstallerService
             if (!bypass.Ok) log($"steam restart bypass: {bypass.Message}");
         }
 
-        Process.Start(new ProcessStartInfo
+        // P600: a user report (Darkwinter 3.0.5400 standalone, 0.1.38) was the window opening and
+        // closing at once with the game never starting -- an exception out of Process.Start used to
+        // escape the panel's async-void handler. The shell route goes first (it can raise the UAC
+        // prompt a manifest-elevated launcher needs), a direct CreateProcess is the fallback, and a
+        // failure comes back as a message instead of an exception.
+        if (!TryLaunch(launcher, game.Path, shell: true, out string? shellError, log))
         {
-            FileName = launcher,
-            WorkingDirectory = game.Path,
-            UseShellExecute = true,
-        });
+            log($"shell launch failed ({shellError}); retrying with UseShellExecute = false");
+            if (!TryLaunch(launcher, game.Path, shell: false, out string? directError, log))
+            {
+                log($"launch failed: {directError}");
+                return new StepResult(false, $"could not start {LauncherExe}: {directError}");
+            }
+        }
+
         log($"launcher started from {game.Path}");
         return new StepResult(true, "game launching");
+    }
+
+    private static bool TryLaunch(string fileName, string workingDirectory, bool shell, out string? error, Action<string> log)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = fileName,
+                WorkingDirectory = workingDirectory,
+                UseShellExecute = shell,
+            });
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log($"{Path.GetFileName(fileName)} (UseShellExecute = {shell}) raised {ex.GetType().Name}: {ex.Message}");
+            error = ex.Message;
+            return false;
+        }
     }
 
     /// <summary>

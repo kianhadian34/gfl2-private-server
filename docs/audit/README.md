@@ -25,9 +25,9 @@ those chapters are byte-faithful history — fixing them would mean editing the 
 | [`03-phases-100-149.md`](03-phases-100-149.md) | 100–149 | 42 |
 | [`04-phases-150-199.md`](04-phases-150-199.md) | 150–199 | 23 |
 | [`05-phases-200-240.md`](05-phases-200-240.md) | 200–240 | 24 |
-| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–595 | 341 |
+| [`06-phases-241-332.md`](06-phases-241-332.md) | 241–599 | 345 |
 
-Total: **515 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 341, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
+Total: **519 chapter headings** across the six era files — 50 + 35 + 42 + 23 + 24 + 345, counted with `grep -cE '^#{1,2} Phases? '` (the plural matters: `06` has one `## Phases 250–257` chapter). Recounted 2026-12-10 at Phase 542 — the total had not followed the chapters added after 521; 374 when this file was re-split at Phase 451. The counts include the duplicate-numbered chapters (19,
 108, 110, 165), because both copies were written, which is why they exceed the number of distinct phase numbers. The `06`
 file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), so a `^## (Phase|Phases)` count reads
 110 there and understates the total. It is named `241-332` because it kept growing past its original 300 ceiling.
@@ -561,6 +561,10 @@ file mixes `#` and `##` chapter headings (everything from Phase 358 on is `#`), 
 | 593 | Banner rail: auto re-extend on `StartServer`/`LaunchGame`; the Steam client's own table (0 live at the pin) is why the rail collapsed; copy-only constraint leaves it open | 20123 |
 | 594 | Steam hand-off eliminated: `SteamAPI_RestartAppIfNecessary` (PnSDKCPP → steam_api64) patched to return false; launcher logs to launcher.log; copy client logs in with no Steam window; lag = D: HDD | 20166 |
 | 595 | 0.1.38 published as v0.1.38 (zip 383,148,908 B `e3d6df13…`); Crew Deck regression report opened (all deck buttons dead, no exit to main menu) — suspects P581 avatar / P594 steam_api64; `docs/crew-deck.md` §Report 2 | 20208 |
+| 596 | The Crew Deck: **F3** (a doll-list panel) wedges the deck; P581 and P594 exonerated — no button sends a request, the avatar id is irrelevant; suspect replies compared against retail captures; bisect hook built, reverted, on hold | 20231 |
+| 597 | Story-cinematic loop: client repeats `CS_StageStart` 10183 (`SL-1-1`, `CutScene_Airship`), never `CS_StageInto` — **OPEN**; player was uid 2, a snapshot-less account made by `Reset starter account` on a fresh DB | 20341 |
+| 598 | Accessory persistence **fixed, verified in game 2026-12-31**: 29138 was acked and dropped, `CS_LobbySetGun` (29164) had no handler, and `SC_Guns.GDJOKNOBNBM` (per-costume parts map) was sent empty — all three wired from the DB | 20411 |
+| 599 | Crew Deck F3 round 2: the whole lobby payload exonerated by bisect; the client updated to 15998/1245937 and still crashing (screen-load NRE `ACCCEAGAFKP.EKFEIMLPFKM`, 6-per-refresh bursts); the only three unanswered `CS_*` (`SupportChip`, `GuildApplyList`, `NrtPvpInfo`) and the empty `SC_RedDotInfo` reply fixed | 20496 |
 
 ## 06-phases-241-332.md
 

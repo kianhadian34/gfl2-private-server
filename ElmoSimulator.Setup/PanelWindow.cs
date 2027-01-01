@@ -457,6 +457,20 @@ public sealed class PanelWindow : Window
 
     private async void LaunchGame()
     {
+        try
+        {
+            await LaunchGameCore();
+        }
+        catch (Exception ex)
+        {
+            // P600: an exception out of here used to close the panel window outright (async void).
+            message.Foreground = Theme.Bad;
+            Say($"launch failed: {ex.Message}", Theme.Bad, 60);
+        }
+    }
+
+    private async Task LaunchGameCore()
+    {
         string? folder = InstallerService.LoadLastFolder();
         GameInstall? game = folder is null ? null : InstallerService.Inspect(folder);
         if (game is null)
