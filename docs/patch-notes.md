@@ -22,10 +22,12 @@ ledger; they are never copied into the release notes unless the operator asks fo
 ## Discord announcement template (operator, since 0.1.39)
 
 ```
-@everyone
-**ElmoSimulator <version> is out**
+@everyone 
+**ElmoSimulator <version> is out** — everything since <previous>
 
-**<change headline>** — <one or two sentences: what changed and what the player notices/>
+**Fixed**
+- **<Area>** — <what changed and what the player notices>.
+- ...
 
 **Download:** https://github.com/kianhadian34/gfl2-private-server/releases/download/v<version>/ElmoSimulator-<version>.zip
 
@@ -39,10 +41,10 @@ ledger; they are never copied into the release notes unless the operator asks fo
 **Don't touch the GFL2 folder at all.**
 ```
 
-One bold-lead paragraph per change; player-facing text only (no `Internal`, no `Known not-changed`); the download link
-is the direct release-asset URL (`/releases/download/v<ver>/ElmoSimulator-<ver>.zip`), not the tag page. Worked example:
-the 0.1.39 post in Discord (three paragraphs: doll accessories, setup window, server fixes).
-
+`**Fixed**` header, then one `- **Area** — sentence.` bullet per change, written the way the player reads it;
+player-facing only (no `Internal`, no `Known not-changed`); the download line is the direct release-asset URL
+(`/releases/download/v<ver>/ElmoSimulator-<ver>.zip`); the five-step update list and the GFL2-folder warning close
+the post. Worked example: the 0.1.38 post.
 
 ## 0.1.39 — published 2027-01-01 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,831 B)
 
