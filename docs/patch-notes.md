@@ -19,6 +19,31 @@ with this section's body.
 The published GitHub body carries the **Fixed** items only. `Internal` and `Known not-changed` stay in this
 ledger; they are never copied into the release notes unless the operator asks for them (operator rule, 0.1.39).
 
+## Discord announcement template (operator, since 0.1.39)
+
+```
+@everyone
+**ElmoSimulator <version> is out**
+
+**<change headline>** — <one or two sentences: what changed and what the player notices/>
+
+**Download:** https://github.com/kianhadian34/gfl2-private-server/releases/download/v<version>/ElmoSimulator-<version>.zip
+
+**How to update (as before)**
+1. Delete the old ElmoSimulator folder and old ElmoSimulator.exe
+2. Extract the <version> zip
+3. Install the private server
+4. Start the server
+5. Launch the game
+
+**Don't touch the GFL2 folder at all.**
+```
+
+One bold-lead paragraph per change; player-facing text only (no `Internal`, no `Known not-changed`); the download link
+is the direct release-asset URL (`/releases/download/v<ver>/ElmoSimulator-<ver>.zip`), not the tag page. Worked example:
+the 0.1.39 post in Discord (three paragraphs: doll accessories, setup window, server fixes).
+
+
 ## 0.1.39 — published 2027-01-01 (tag `v0.1.39` · `dist\ElmoSimulator-0.1.39.zip`, 383,178,831 B)
 
 Covers changes since 0.1.38.
